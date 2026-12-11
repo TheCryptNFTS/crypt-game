@@ -156,16 +156,27 @@ function design(
       for (const j of [1, 0]) {
         const list = f.units[j][l],
           y = j ? 326 : 758;
-        list.forEach((id, i) =>
-          portrait(
-            id,
-            x + (list.length === 1 ? -80 : -87 + (i % 2) * 90),
-            y + Math.floor(i / 2) * 110,
-            list.length === 1 ? 160 : 84,
-            list.length === 1 ? 211 : 104,
-            "#d7a668",
-          ),
-        );
+        list.forEach((id, i) => {
+          const played = !frames[n - 1]?.units[j][l].includes(id);
+          const t = Math.min(
+            1,
+            Math.max(0, (time * (frames.length + 0.85) - n) * 3),
+          );
+          const left = x + (list.length === 1 ? -80 : -87 + (i % 2) * 90);
+          const top = y + Math.floor(i / 2) * 110;
+          const w = list.length === 1 ? 160 : 84,
+            h = list.length === 1 ? 211 : 104;
+          g.save();
+          if (played && t < 1) {
+            g.translate(left + w / 2, top + h / 2);
+            g.scale(0.3 + 0.7 * Math.sin(t * Math.PI * 0.5), 0.72 + 0.28 * t);
+            g.translate(-left - w / 2, -top - h / 2);
+            g.shadowColor = j ? "#ff8469" : "#7ee3ff";
+            g.shadowBlur = 32 * (1 - t);
+          }
+          portrait(id, left, top, w, h, played ? "#ffd992" : "#ae9162");
+          g.restore();
+        });
         type(
           String(f.m[j][l]),
           j ? 601 : 731,
@@ -180,6 +191,8 @@ function design(
       user +
         "   /   " +
         f.m[0].filter((n, i) => n > f.m[1][i]).length +
+        " – " +
+        f.m[1].filter((n, i) => n > f.m[0][i]).length +
         " Crypts",
       1054,
       30,
