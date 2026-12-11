@@ -41,6 +41,8 @@ export const pieces = [
   "Royal profile",
 ];
 export const prices = [750, 1000, 2500, 3500, 10000];
+export const dailyDP = 150;
+export const pageAward = 20;
 export const pass = [50, 125, 225, 350, 500, 700, 950, 1250];
 export const boons = [
   "50 Souls",
@@ -78,6 +80,9 @@ export type Wallet = {
   dp: number;
   shards: number;
   career: number;
+  earnedToday?: number;
+  seals?: number[];
+  illuminated?: number[];
   welcome: boolean;
   free: number;
   premium: number;
@@ -126,6 +131,9 @@ export function fresh(now = Date.now()): Wallet {
     dp: 0,
     shards: 0,
     career: 0,
+    earnedToday: 0,
+    seals: Array(10).fill(0),
+    illuminated: [],
     welcome: true,
     free: 1,
     premium: 0,
@@ -179,7 +187,13 @@ export function roll(old: Wallet, now: number): Wallet {
       bestCup: 0,
     });
   if (v.day !== day)
-    Object.assign(v, { day, today: 0, first: false, trial: false });
+    Object.assign(v, {
+      day,
+      today: 0,
+      earnedToday: 0,
+      first: false,
+      trial: false,
+    });
   return v;
 }
 export const keyOf = (id: number, t: number) => id + "-" + t;
@@ -194,6 +208,8 @@ export function log(v: Wallet, text: string) {
   v.log = [text, ...v.log].slice(0, 18);
 }
 export function pay(v: Wallet, souls: number, dp: number, why: string) {
+  dp = Math.min(dp, Math.max(0, dailyDP - (v.earnedToday || 0)));
+  v.earnedToday = (v.earnedToday || 0) + dp;
   v.souls += souls;
   v.dp += dp;
   v.career += dp;
@@ -211,7 +227,7 @@ export function give(v: Wallet, id: number, t: number): Pull {
   const page = Math.floor(id / 5);
   if (!v.pages.includes(page) && pageList[page].every((n) => found(v, n))) {
     v.pages.push(page);
-    pay(v, 500, 250, "Album page " + (page + 1));
+    pay(v, pageAward, 0, "Album page " + (page + 1));
   }
   return { id, t, extra };
 }
@@ -266,12 +282,26 @@ export function earn(
       v.first = true;
       pay(v, 50, 25, "First win");
     }
-    if (v.victories === 5) pay(v, 300, 150, "Five weekly wins");
+    if (v.victories === 5) pay(v, 200, 40, "Five weekly wins");
     if (d.boss !== undefined) {
       const boss = d.boss - 145;
       if (!v.gods.includes(boss)) {
         v.gods.push(boss);
-        pay(v, 250, 100, "First God victory");
+        pay(v, 100, 25, "First God victory");
+      }
+      if (mode === "God raid" && d.sides[0].used) {
+        const marks = (v.seals ??= Array(10).fill(0));
+        if (marks[boss] < 3) {
+          const n = ++marks[boss];
+          if (n === 3) (v.illuminated ??= []).push(d.boss);
+          log(
+            v,
+            cards[d.boss].name +
+              (n === 3
+                ? " · Oracle art equipped"
+                : " · Oracle seal " + n + "/3"),
+          );
+        }
       }
       if (!v.raid && boss === calendar(now).boss) {
         v.raid = true;
@@ -281,7 +311,7 @@ export function earn(
       }
     }
     if (complete) {
-      pay(v, 200, 100, "Run completed");
+      pay(v, 120, 35, "Run completed");
     }
   }
   if (d.sides[0].used && ++v.burials === 3) {
@@ -449,6 +479,15 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
     spend(100);
     v.shards += 10;
     log(v, "100 Souls → 10 Shards");
+  } else if (op === "oracle") {
+    need(
+      Number.isInteger(id) &&
+        id >= 145 &&
+        id < 155 &&
+        v.seals?.[id - 145] === 3,
+      "Win three raids with Burial",
+    );
+    v.illuminated = toggle(v.illuminated || [], id, 10);
   } else if (op === "item") {
     need(Number.isInteger(id) && pieces[id]);
     if (!v.owned.includes(id)) {

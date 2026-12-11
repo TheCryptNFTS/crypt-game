@@ -1,6 +1,6 @@
-# The Crypt · Soulbound
+# The Crypt · Soulbound — Oracles
 
-This playtest extends [Descent](DESCENT.md). Classic remains at `/classic`. All 155 base cards and all battle abilities are available to every player. The 1,395 collectible combinations are nine cosmetic finishes applied to 155 cards. They use the existing Crypt illustrations. Edition, XP mastery and original art metadata are independent. A pull does not grant NFT ownership.
+This playtest extends [Descent](DESCENT.md). Classic remains at `/classic`. All 155 base cards and all battle abilities are available to every player. The 1,395 standard combinations are nine cosmetic finishes applied to 155 existing illustrations. The ten Oracles add original vector designs as optional God portraits. Edition, XP mastery and original art metadata are independent. A pull does not grant NFT ownership.
 
 ## Try the game
 
@@ -11,6 +11,10 @@ This playtest extends [Descent](DESCENT.md). Classic remains at `/classic`. All 
 5. Select **Share highlight** after a match. Export a portrait PNG or record an animated recap from revealed board snapshots. Clips are silent and use the recording format supported by the browser. Native sharing appears when the device supports sharing files. Saving or copying always requires an explicit player action.
 6. **Rivals** lets you copy an equipped deck challenge. On hosted builds, share the generated link. On a downloaded copy, paste the deck code into another copy. A challenger plays the deck against AI. A saved clip's challenge uses the currently equipped deck, which can differ from the deck in a puzzle or event.
 
+7. Open **Learn with Grim → Try a final-round Burial**. For a winning demonstration, play Ascent on the right and The Monk on the left. Echo returns on the right at the final reveal. Fast effects and reduced motion skip the interlude. Recorded highlights include the return when the match frames contain one.
+8. Open **Vault → Oracles** and choose a portrait. Defeat that God in three eligible God raids in which you used Burial. Each win gives one seal. The third automatically equips its art. Switch back in the gallery. Seals persist between months. Artwork has no combat bonus.
+9. Under **Vault → Shop** preview the animated Eclipse frame. The £3.99 price is an optional interest question for study participants. No checkout is connected.
+
 ## Earning and collecting
 
 | Action | Souls | Seasonal DeadPoints |
@@ -20,10 +24,12 @@ This playtest extends [Descent](DESCENT.md). Classic remains at `/classic`. All 
 | First eligible victory each day | 50 | 25 |
 | Daily Trial once a day | 50 | 25 |
 | First solution per puzzle | 50 | 25 |
-| First win against each God | 250 | 100 |
-| Fifth weekly win | 300 | 150 |
-| Finish a multi-floor run with a win | 200 | 100 |
-| Complete a five-card album page | 500 | 250 |
+| First win against each God | 100 | 25 |
+| Fifth weekly win | 200 | 40 |
+| Finish a multi-floor run with a win | 120 | 35 |
+| Complete a five-card album page | 20 | 0 |
+
+Daily DeadPoints are capped at 150 across all grants, including puzzles. Souls can still be earned after the point cap. The monthly track takes at least nine earning days from zero. The new rates apply going forward. Existing playtest balances and earned items are preserved.
 
 Eligible battles require all six rounds and at least two remaining allied units. The first 20 eligible matches a day earn vault rewards. Pass & play, forfeits, Creator Cup and repeated puzzles do not earn duel currency. Every fifth eligible battle grants a standard pack. The first weekly victory against the featured God gives a Legendary edition and a premium pack. Three weekly Burials give 25 Shards. Weekly counters reset Monday UTC. Seasonal DP resets monthly UTC and lifetime DP persists. Claim unlocked track items before the reset.
 
@@ -31,7 +37,7 @@ Standard and premium packs cost 150 and 500 earned Souls. The game lists base od
 
 ## Arena
 
-Use Node 20.20+ and a persistent private working directory.
+Use Node.js 24 and a persistent private working directory. For the ready-built arena package see START.txt. For the source repository use these commands.
 
 ```sh
 npm ci
@@ -41,6 +47,7 @@ npm run arena
 
 Open [the local game](http://127.0.0.1:4174) in separate browser profiles. The build and development commands unpack 190 AVIF portraits from the bundled originals. The optional larger archive still uses remote image links.
 
+- **Profile → Account recovery** saves the five current decks and generates a single-use private recovery code. Download it, keep it private and replace it if lost while still signed in. Restore before opening packs or playing on a fresh browser on the same arena. It restores the shared collection, rewards, rating and the last saved deck library. After recovery create a fresh code. Existing devices stay linked. A player who loses all linked browsers and the code cannot recover this account.
 - A guest arena identity is created per browser. Use **Rivals → Sync decks & link another device** for one-time five-minute device pairing. The second browser switches to the original guest collection and rating. Save and restore the five decks explicitly. XP, local settings, runs and replay history remain on their original device. Offline and arena vaults stay separate. Local profile JSON imports cannot grant arena items.
 - Public profiles require opting in and saving. They show the collector tag, chosen name, pinned editions, collection counts, Order, rating, points and published deck. Save again to refresh the shared deck. Keep device codes private. Never post them as public invitations.
 - Orders compete on monthly eligible ranked points. Earn three points for a ranked win or one for another eligible result. A five-match weekly ranked cup gives a premium pack at three or more wins after the fifth eligible ranked game.
@@ -48,10 +55,30 @@ Open [the local game](http://127.0.0.1:4174) in separate browser profiles. The b
 - The weekly community raid requires five distinct accounts to defeat the featured God. Winners can claim an extra pack. A new player may accept a referral from a deck link before their first eligible match. Three eligible ranked games in one week unlock a pack for each side, capped at ten rewards for the inviter.
 - Reserve a spare on the exchange for a specified same-tier spare. The first accepted match completes the trade. Cancel to return your listing. Private room spectators can make one prediction in rounds one to three for a cosmetic Seer badge. No stake is required.
 
+## Running a voluntary test
+
+1. Run a single Node process with private persistent storage. Default bindings are 127.0.0.1 and port 4174. Set HOST, PORT and CRYPT_DATA for the intended environment. Use HTTPS for remote players. Only the dist directory is public. Keep the database, backups and reports private. Never run two processes against the same directory.
+2. Check **Profile → Account recovery**, the first pack and a complete duel using disposable accounts and a separate data directory. For public use, assign a host and support contact, review the privacy notice and moderation process, check backup restoration and test capacity on that host.
+3. Use **Profile → Playtest & feedback → Copy playtest link** on the hosted arena. The link ends in `#playtest=1`. A localhost link works only on the machine running the server. Players can decline and keep playing. Use a fresh study database for each release comparison.
+4. Start with 25 unfamiliar players, observe where they get stuck, then admit 100 and review completed duels and rematches. Only expand to 1,000 after confirming the data and checking live service performance. Recruit from outside the existing holder community. Record recruitment source separately. Avoid rewards for enrolling and promises of future tokens.
+5. Run `npm run study` in the source project or `node report.cjs` in the compiled package. Both read the same private SQLite database. Results are aggregate JSON. Never distribute the database. A new arena has zero participants.
+
+The playtest allows up to 1,000 enrolled browser identities. It stores daily counters under a pseudonymous browser identifier. No free text, account codes or email addresses are stored in the study table. **Leave & delete my study data** erases that browser’s rows. Gameplay data is separate. Players must do this before clearing browser storage. Survey responses are optional and only the latest answer is counted. There is no automatic study expiry. Set an end date and remove study data and old backups after analysis.
+
+### Reading the results
+
+- A participant is an opted-in browser. A returning participant started a duel on the exact UTC day after enrolment shown in the report. Only completed UTC days enter the denominator. An immature cohort has a null percentage. Track D1, D7, D28 and D30. Proposed internal goals for the first three are 35%, 15% and 8%.
+- Compare unique starts, finishes, Burials, immediate rematches, pack opens and responses. Explicit exits exclude closed tabs. Joining midway, blocked requests, cleared storage and multiple devices affect the numbers. Counters are best-effort client signals. Keep synthetic checks separate.
+- A copied link, an exported clip, a successful native share and a referred browser finishing a duel represent different stages. Referral arrivals count opt-ins via a deck or referral link. A share does not prove delivery. Responses to the optional foil question show stated interest only. Purchases and revenue are unmeasured.
+
 ## Verification and limits
 
-Use `npm run verify` and `npm run build`. The test suite includes reward, inventory, arena replay, trade, referral, cup, device-link and spectator cases. The server recomputes solo outcomes from issued games and submitted turns. It settles multiplayer from the authoritative room state. Vault state shares the single-process arena snapshot. No imported balance is accepted.
+For a new build run `npm run verify`, `npm run raid-check`, `npm run arena-check`, `npm run portable` and `node scripts/arena-rehearsal.mjs`. The last command runs the compiled arena on loopback using a disposable database and 20 concurrent clients. It simulates 1,000 collectors with five requests each, including a welcome pack and study enrolment. The test checks HTTP responses and aggregate counts. It does not simulate 1,000 simultaneous matches.
 
-This remains a playtest. Browser identities can be reset. The arena has no managed sign-in, recovery service, production moderation, independent anti-abuse audit or load-tested database. It uses synchronous snapshots on local disk. Use controlled groups. A server restart needs persistent storage. The offline file needs a browser supporting JavaScript and local storage, and some mobile file viewers only show a preview. Native sharing, speech and recording support varies by device.
+The first run imports an earlier arena.json or ratings.json once when creating the database. Keep a backup of the earlier files. New progress is in crypt.sqlite with a write-ahead log. Stop the arena before copying the complete data directory. Restore the directory on a separate local server to check data integrity. Each save commits the changed collector rows and shared state in one transaction. The server still keeps active state in memory. A storage failure requires operator intervention and restart.
 
-The next validation requires people. In a voluntary test with 100 new players, record first duel completion, immediate rematches, days 1, 7 and 30 returns, first-week shares and invitations. Track the denominators and elapsed observation periods. Do not treat simulated games as player retention. The app does not send analytics or invite anyone automatically.
+This is a controlled playtest. It has single-process storage, browser identities with code recovery, and no managed sign-in, account support service, production moderation or independent operations audit. The database is not designed for multiple server replicas. Server replay checks the submitted solo turns and authoritative room state settles multiplayer. Imported local balances cannot grant arena rewards. Browser file previews may not run the offline game. Use a full browser. Local and arena collections remain separate. Native sharing, speech and video recording support varies.
+
+## Acquisition evidence still to collect
+
+Keep source history, test output, build instructions, a register of rights for the artwork, fonts, music and brand, contractor agreements and documentation of holder entitlements. Separate historical NFT activity from game revenue. Record acquisition costs, content and hosting expenses, verified transactions and refunds if a paid pilot is later approved. No current game result establishes a sale price or proves demand.

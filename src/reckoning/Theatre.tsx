@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Face, asset, art, pictures, textOf, chime } from "./visual";
 import { type Profile } from "./progress";
 import { type Duel } from "./engine";
-import { cards, colours, factions } from "./catalog";
+import { cards, colours, factions, places } from "./catalog";
 
 const seals = [
   ["030", 1, "Each feather on his scale once belonged to a king."],
@@ -455,7 +455,14 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
   const first = god ?? d.flash?.[0],
     f = first === undefined ? 5 : cards[first].f;
   const divine = god === undefined ? -1 : god - 145;
-  const rising = d.over && d.sides.some((s) => s.used);
+  const souls = d.over
+    ? d.sides.flatMap((s, side) =>
+        s.lanes.flatMap((lane, l) =>
+          lane.filter((u) => u.burialFrom != null).map((u) => ({ side, l, u })),
+        ),
+      )
+    : [];
+  const rising = souls.length > 0;
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current,
@@ -464,7 +471,7 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
     const w = (el.width = el.clientWidth),
       h = (el.height = el.clientHeight),
       start = performance.now();
-    const life = god !== undefined ? 1510 : rising ? 1600 : 670;
+    const life = rising ? 2780 : god !== undefined ? 1510 : 670;
     if (sound && audio) {
       const a = audio,
         t = a.currentTime;
@@ -533,7 +540,29 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
   }, [d.history.length]);
   return (
     <div className="ritual">
-      {god !== undefined && (
+      {rising && (
+        <div className="oracle-rise" role="status">
+          <div className="halo-ring" />
+          <strong>The return</strong>
+          <div>
+            {souls.map(({ u, side, l }) => (
+              <div className="rising-card" key={side}>
+                <small>
+                  {side === 0 ? "Ally" : "Rival"} ·{" "}
+                  {["I", "II", "III"][u.burialFrom!]} → {["I", "II", "III"][l]}
+                </small>
+                {side === 0 ? (
+                  <Face id={u.id} />
+                ) : (
+                  <Face id={u.id} edition={-1} />
+                )}
+                <b>{places[d.sites[l]][0]}</b>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {!rising && god !== undefined && (
         <div
           className={"summon invoke" + divine}
           style={{ backgroundImage: "url(" + art(cards[god].art) + ")" }}

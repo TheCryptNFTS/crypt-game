@@ -1,3 +1,4 @@
+import { oracleArt } from "./oracles";
 import { Wardrobe } from "./visual";
 import { ExportArt } from "./Souvenir";
 import { tones } from "./soul";
@@ -216,18 +217,33 @@ export function Battle({
               ? "A god awakens."
               : "",
       );
-    chime(profile.sound, d.over ? (result > 0 ? "win" : "lose") : "lock");
+    const rise =
+      d.over &&
+      d.sides.some((s) => s.lanes.flat().some((u) => u.burialFrom != null)) &&
+      !profile.fast &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (rise) chime(profile.sound, "unearth");
+    const verdict = setTimeout(
+      () =>
+        chime(profile.sound, d.over ? (result > 0 ? "win" : "lose") : "lock"),
+      rise ? 1850 : 0,
+    );
     const id = setTimeout(
       () => animate(false),
       profile.fast
         ? 180
         : d.over
-          ? 2050
+          ? rise
+            ? 3050
+            : 2050
           : d.flash?.some((id) => cards[id].f === 5)
             ? 1570
             : 740,
     );
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      clearTimeout(verdict);
+    };
   }, [d.history.length]);
   function reset() {
     setPlan(empty());
@@ -608,11 +624,13 @@ export function Battle({
                             src={
                               i
                                 ? art(c.art)
-                                : portrait(
-                                    c.id,
-                                    profile.portraits[c.id],
-                                    profile.variants[c.id],
-                                  )
+                                : wallet?.illuminated?.includes(c.id)
+                                  ? oracleArt(c.id)
+                                  : portrait(
+                                      c.id,
+                                      profile.portraits[c.id],
+                                      profile.variants[c.id],
+                                    )
                             }
                             onError={(e) => {
                               if (

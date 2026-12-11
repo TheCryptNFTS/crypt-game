@@ -5,6 +5,7 @@ export type Unit = {
   extra?: number;
   muted?: boolean;
   returned?: boolean;
+  burialFrom?: number;
   moved?: boolean;
   fed?: boolean;
   loss?: number;
@@ -577,7 +578,7 @@ function nextTurn(
           }
       if (s.grave) {
         const { unit, to } = s.grave;
-        s.lanes[to].push({ ...unit, returned: true });
+        s.lanes[to].push({ ...unit, returned: true, burialFrom: s.grave.from });
         delete s.grave;
         if (log)
           say(

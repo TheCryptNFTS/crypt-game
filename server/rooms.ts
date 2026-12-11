@@ -109,10 +109,10 @@ export class Arena {
       if (x.action === "soul") {
         if (typeof x.key !== "string" || !/^[a-f0-9]{48}$/.test(x.key))
           throw Error("Missing player ID");
-        if (x.cmd?.op === "attach" && mapped !== x.key)
+        if (["attach", "restore"].includes(x.cmd?.op) && mapped !== x.key)
           throw Error("Already linked");
         if (
-          x.cmd?.op === "attach" &&
+          ["attach", "restore"].includes(x.cmd?.op) &&
           [...this.rooms.values()].some(
             (r) =>
               r.players.some((p) => p.key === mapped) &&

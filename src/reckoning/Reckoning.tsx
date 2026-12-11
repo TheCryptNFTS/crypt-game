@@ -1,3 +1,4 @@
+import { Study, Recovery, useStudy, track } from "./Research";
 import { useVault } from "./useVault";
 import { Vault, Pack, Grim, Coins } from "./Vault";
 import { Wardrobe } from "./visual";
@@ -61,13 +62,14 @@ const missions = [
   ["Night watch", "Win three Daily Trials", "dailyWins", 3],
   ["Conqueror", "Win 10 duels this month", "seasonWins", 10],
 ] as const;
+let temporaryIdentity = "";
 function playerId() {
-  let id = read("arena", "");
+  let id = read("arena", temporaryIdentity);
   if (!id) {
     id = Array.from(crypto.getRandomValues(new Uint8Array(24)), (n) =>
       n.toString(16).padStart(2, "0"),
     ).join("");
-    save("arena", id);
+    if (!save("arena", id)) temporaryIdentity = id;
   }
   return id;
 }
@@ -77,6 +79,7 @@ async function rpc(action: string, extra: any = {}) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, key: playerId(), ...extra }),
     signal: AbortSignal.timeout(7000),
+    keepalive: action === "study",
   });
   if (!res.headers.get("content-type")?.includes("application/json"))
     throw Error("Arena server unavailable");
@@ -106,6 +109,7 @@ export default function Reckoning() {
     [focused, focus] = useState(-1),
     [receipt, print] = useState(""),
     [guided, guide] = useState(false);
+  useStudy(rpc, !!store.id);
   function vault(name = "Packs", id = -1) {
     section(name);
     focus(id);
@@ -165,6 +169,13 @@ export default function Reckoning() {
       params.get("cup")
     )
       vault("Rivals");
+    if (
+      store.id &&
+      (params.get("playtest") === "1" || params.has("ref")) &&
+      !read("study", false) &&
+      !read("declined", false)
+    )
+      show("study");
     if (params.get("room") && store.id) {
       typeCode(params.get("room")!.slice(0, 8));
       show("versus");
@@ -192,6 +203,11 @@ export default function Reckoning() {
         d: r.start.d,
         persona: r.start.persona,
       };
+    }
+    if (m.mode !== "Pass & play") {
+      if (current.current?.d.over) track("rematch");
+      track("start");
+      if (lesson) track("guide");
     }
     guide(lesson);
     print("");
@@ -262,6 +278,9 @@ export default function Reckoning() {
     const before = user.current,
       result = outcome(scores(m.d)),
       win = result > 0;
+    track("finish");
+    if (win) track("win");
+    if (m.d.sides[0].used) track("burial");
     const q = reward(before, m.d, m.mode, m.played, rating);
     q.records = [
       {
@@ -323,6 +342,8 @@ export default function Reckoning() {
           : [],
       };
       if (!old) {
+        track("start");
+        if (data.ranked) track("ranked");
         print("");
         guide(false);
       }
@@ -400,6 +421,7 @@ export default function Reckoning() {
     }
   }
   function leave() {
+    if (match && !match.d.over && match.mode !== "Pass & play") track("leave");
     if (match?.ticket && !match.d.over)
       void store.command({ op: "abandon", ticket: match.ticket });
     if (match?.run && !match.d.over && p.run)
@@ -610,6 +632,12 @@ export default function Reckoning() {
               </div>
             </header>
             <div className="rk-scroll" ref={scroller}>
+              {temporaryIdentity && store.id && (
+                <p role="status">
+                  This browser cannot save your account. Create a private
+                  recovery code in Profile before leaving.
+                </p>
+              )}
               {tab === 0 ? (
                 <div className="rk-home">
                   {!p.fast && (
@@ -793,7 +821,9 @@ export default function Reckoning() {
                           ? "Soulbound"
                           : "Your record"}
                   </small>
-                  <h2>{tabs[tab]}</h2>
+                  <h2>
+                    {tab === 3 && panel === "Oracles" ? "Oracles" : tabs[tab]}
+                  </h2>
                   {tab === 1 && (
                     <>
                       <button
@@ -972,6 +1002,16 @@ export default function Reckoning() {
                   )}
                   {tab === 4 && (
                     <>
+                      {store.id && (
+                        <div className="rk-chips">
+                          <button onClick={() => show("recover")}>
+                            Account recovery
+                          </button>
+                          <button onClick={() => show("study")}>
+                            Playtest & feedback
+                          </button>
+                        </div>
+                      )}
                       <button
                         className="rk-line"
                         onClick={() => vault("Rivals")}
@@ -1100,6 +1140,32 @@ export default function Reckoning() {
                 deck={deck}
               />
             )}
+            {popup === "recover" && (
+              <Modal title="Account recovery" close={() => show("")}>
+                <Recovery
+                  store={store}
+                  p={p}
+                  update={(q) => {
+                    update(q);
+                    if (q.decks) edit(q.decks[q.active ?? 0]);
+                    void rpc("rank")
+                      .then((x) => update({ rating: x.rating }))
+                      .catch(() => {});
+                  }}
+                />
+              </Modal>
+            )}
+            {popup === "study" && (
+              <Modal title="The Crypt playtest" close={() => show("")}>
+                <Study
+                  rpc={rpc}
+                  close={() => {
+                    if (!read("study", false)) save("declined", true);
+                    show("");
+                  }}
+                />
+              </Modal>
+            )}
             {popup === "learn" && (
               <Modal title="Grim’s first lesson" close={() => show("")}>
                 <Grim />
@@ -1112,6 +1178,12 @@ export default function Reckoning() {
                   onClick={() => openMatch("Solo duel", true)}
                 >
                   Start guided duel
+                </button>
+                <button
+                  className="rk-line"
+                  onClick={() => launch("Puzzles", 1)}
+                >
+                  Try a final-round Burial
                 </button>
                 <button className="rk-line" onClick={() => show("rules")}>
                   Read the rules
@@ -1151,6 +1223,14 @@ export default function Reckoning() {
             {popup === "inspect" && card >= 0 && (
               <Modal title={cards[card].name} close={() => show("")}>
                 <Relic id={card} p={p} />
+                {card >= 145 && (
+                  <button
+                    className="rk-line"
+                    onClick={() => vault("Oracles", card)}
+                  >
+                    Oracle story & raid
+                  </button>
+                )}
                 <button
                   className="rk-line"
                   onClick={() => vault("Album", card)}

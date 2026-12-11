@@ -60,14 +60,15 @@ it("protects last copies, consumes spares and pays page bonuses once", () => {
   let v = fresh(now);
   for (let i = 0; i < 5; i++) give(v, i, 1);
   give(v, 3, 1);
-  expect(v.souls).toBe(500);
-  expect(v.dp).toBe(250);
+  expect(v.souls).toBe(20);
+  expect(v.dp).toBe(0);
+  v.souls += 100;
   v = act(v, { op: "dust", id: 3, t: 1 }, now, 1);
   expect(() => act(v, { op: "dust", id: 3, t: 1 }, now, 1)).toThrow();
   v = act(v, { op: "bundle" }, now, 1);
   v = act(v, { op: "craft", id: 7, t: 0 }, now, 1);
   expect(countOf(v, 7, 0)).toBe(1);
-  expect(v.souls).toBe(400);
+  expect(v.souls).toBe(20);
   expect(() => act(v, { op: "craft", id: 7, t: 0 }, now, 1)).toThrow();
 });
 it("resets earned seasonal points and preserves lifetime and account items", () => {
@@ -200,4 +201,46 @@ it("round trips every legal starter deck code and rejects non-decks", () => {
   for (let i = 0; i < 5; i++)
     expect(decode(challenge(deckFor(i)))).toEqual(deckFor(i));
   expect(decode("AA".repeat(12))).toBeUndefined();
+});
+
+it("limits seasonal earnings across all grants and rolls over at UTC midnight", () => {
+  const d = full();
+  let v = fresh(now);
+  for (let i = 0; i < 20; i++) v = earn(v, now, "Solo duel", d);
+  expect(v.dp).toBe(150);
+  expect(v.career).toBe(150);
+  expect(earn(v, now + 86400000, "Solo duel", d)).toMatchObject({
+    dp: 185,
+    career: 185,
+    earnedToday: 35,
+  });
+});
+it("cannot pay for another common page or advance the pass through album completion", () => {
+  const v = fresh(now);
+  for (let i = 0; i < 155; i++) give(v, i, 0);
+  expect(v.pages.length).toBe(31);
+  expect(v.souls).toBe(620);
+  expect(v.dp).toBe(0);
+  for (let i = 0; i < 155; i++) give(v, i, 1);
+  expect(v.souls).toBe(620);
+});
+it("unlocks distinct Oracle art after three winning Burial raids and supports unequipping", () => {
+  const d = full();
+  d.boss = 145;
+  d.sides[0].used = false;
+  let v = earn(fresh(now), now, "God raid", d);
+  expect(v.seals?.[0]).toBe(0);
+  d.sides[0].used = true;
+  for (let i = 0; i < 2; i++) v = earn(v, now, "God raid", d);
+  expect(() => act(v, { op: "oracle", id: 145 }, now, 1)).toThrow();
+  v = earn(v, now, "God raid", d);
+  expect(v.illuminated).toEqual([145]);
+  v = act(v, { op: "oracle", id: 145 }, now, 1);
+  expect(v.illuminated).toEqual([]);
+  expect(earn(v, now, "God raid", d).illuminated).toEqual([]);
+  expect(act(v, { op: "oracle", id: 145 }, now, 1).illuminated).toEqual([145]);
+});
+it("only marks actual final-round Burials with a source Crypt", () => {
+  const d = resolve(puzzle(1), [empty(), empty()]);
+  expect(d.sides[0].lanes[2].filter((u) => u.burialFrom === 0)).toHaveLength(1);
 });

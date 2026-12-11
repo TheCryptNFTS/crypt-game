@@ -1,3 +1,5 @@
+import { oracleArt } from "./oracles";
+import { track } from "./Research";
 import React, { useState, useContext } from "react";
 import { art, asset, Wardrobe } from "./visual";
 import { cards, places } from "./catalog";
@@ -17,6 +19,7 @@ export function link(deck: number[], id?: string, profile = false) {
 export async function copyText(s: string) {
   try {
     await navigator.clipboard.writeText(s);
+    if (s.includes("#deck=")) track("copy");
   } catch {
     window.prompt("Copy this challenge", s);
   }
@@ -187,6 +190,39 @@ function design(
       }
       type(places[f.sites[l]]?.[0] || "Sealed", 655, 24, gold, x, 184, true);
     }
+    if (last && f.returns?.length) {
+      const rise = f.returns.find((s) => s.side === 0) || f.returns[0];
+      const k = Math.min(
+        1,
+        Math.max(0, (time * (frames.length + 0.85) - n) * 1.65),
+      );
+      if (time < 1 && k < 1) {
+        g.save();
+        g.globalAlpha = Math.sin(Math.PI * k);
+        g.fillStyle = "#130920ee";
+        g.fillRect(48, 305, 624, 690);
+        g.translate(360, 632);
+        for (let j = 0; j < 24; j++) {
+          g.rotate(Math.PI / 12);
+          g.strokeStyle = "#e6b1619e";
+          g.strokeRect(-160, -160, 320, 320);
+        }
+        g.translate(-360, -632);
+        portrait(rise.id, 245, 484 - 24 * k, 230, 314, gold);
+        type("THE RETURN", 396, 39, gold, 360, 560, true);
+        type(cards[rise.id].name, 864, 48, "#fff0c7", 360, 550, true);
+        g.restore();
+      }
+      type(
+        cards[rise.id].name + " returned to " + places[f.sites[rise.to]][0],
+        1099,
+        25,
+        "#e2baff",
+        360,
+        625,
+        true,
+      );
+    }
     type(
       user +
         "   /   " +
@@ -267,7 +303,13 @@ export function ExportArt({
       );
       const pictures = await Promise.all(
         ids.map((i) =>
-          picture(i < 0 ? asset("relic/signature.png") : art(cards[i].art)),
+          picture(
+            i < 0
+              ? asset("relic/signature.png")
+              : title === "My showcase" && v?.illuminated?.includes(i)
+                ? oracleArt(i)
+                : art(cards[i].art),
+          ),
         ),
       );
       const images = new Map(ids.map((id, i) => [id, pictures[i]]));
@@ -332,6 +374,7 @@ export function ExportArt({
           { type: blob.type },
         ),
       );
+      track("export");
       say("Your highlight is ready");
     } catch {
       say("Export unavailable here. Try an image or copy your challenge.");
@@ -382,6 +425,7 @@ export function ExportArt({
                     files: [file],
                     text: "The Crypt · Challenge my deck " + url,
                   })
+                  .then(() => track("share"))
                   .catch(() => {})
               }
             >

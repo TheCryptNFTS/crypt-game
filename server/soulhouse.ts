@@ -52,6 +52,7 @@ type Ticket = {
 };
 type Offer = { ref: string; from: string; id: number; t: number; want: number };
 type User = {
+  hasRecovery?: boolean;
   library?: { decks: number[][]; active: number };
   v: Wallet;
   rev: number;
@@ -70,6 +71,7 @@ type Cup = {
   results: { id: string; win: number; margin: number }[];
 };
 type House = {
+  recovery?: Record<string, string>;
   cups: Record<string, Cup>;
   users: Record<string, User>;
   links: Record<string, string>;
@@ -82,7 +84,9 @@ function check(ok: unknown, message = "Invalid move"): asserts ok {
 }
 const index = (n: number, max: number) =>
   Number.isInteger(n) && n >= 0 && n < max;
+const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 export class Soulhouse {
+  touched = new Set<string>();
   data: House = {
     cups: {},
     users: {},
@@ -95,6 +99,7 @@ export class Soulhouse {
     return this.data.links[key] || key;
   }
   user(id: string, now: number) {
+    this.touched.add(id);
     const u = (this.data.users[id] ??= { v: fresh(now), rev: 0, invites: 0 });
     if (u.v.day !== stamp(now)) {
       u.v = roll(u.v, now);
@@ -233,12 +238,62 @@ export class Soulhouse {
         "Invalid deck library",
       );
       u.library = { decks: c.decks, active: c.active };
+    } else if (op === "backup") {
+      check(c.rev === u.rev, "Refresh before creating a recovery code");
+      check(
+        Array.isArray(c.decks) &&
+          c.decks.length === 5 &&
+          c.decks.every(validDeck) &&
+          index(c.active, 5),
+        "Invalid decks",
+      );
+      u.library = { decks: c.decks, active: c.active };
+      const codes = (all.recovery ??= {});
+      for (const [hash, target] of Object.entries(codes))
+        if (target === key) delete codes[hash];
+      const secret = token(24);
+      codes[digest(secret)] = key;
+      u.hasRecovery = true;
+      info.backup = secret.match(/.{8}/g)!.join("-");
+    } else if (op === "restore") {
+      check(typeof c.secret === "string", "Enter a recovery code");
+      const secret = c.secret.replace(/[- ]/g, "").toUpperCase();
+      const hash = digest(secret);
+      const target = all.recovery?.[hash];
+      check(
+        /^[0-9A-F]{48}$/.test(secret) && target && target !== key,
+        "Invalid, used or current account code",
+      );
+      check(
+        !u.hasRecovery && !Object.values(all.links).includes(key),
+        "Restore in a new browser",
+      );
+      check(
+        !v.count &&
+          !v.puzzles.length &&
+          v.welcome &&
+          !v.published &&
+          !u.game &&
+          !u.library &&
+          !u.inviter &&
+          !v.career &&
+          v.order < 0 &&
+          !this.data.offers.some((x) => x.from === id),
+        "Restore before playing or collecting in this browser",
+      );
+      const owner = this.user(tag(target), now);
+      delete all.recovery![hash];
+      all.links[key] = target;
+      owner.hasRecovery = false;
+      owner.rev++;
+      return this.handle(target, { op: "read" }, now, ratings);
     } else if (op === "pinCode") {
       for (const [pin, x] of Object.entries(all.pins))
         if (x.target === key || x.until <= now) delete all.pins[pin];
       info.pin = token(8);
       all.pins[info.pin] = { target: key, until: now + 300000 };
     } else if (op === "attach") {
+      check(!u.hasRecovery, "Link from a new browser");
       check(typeof c.pin === "string" && /^[0-9A-F]{16}$/.test(c.pin));
       const pin = all.pins[c.pin];
       check(
@@ -453,6 +508,7 @@ export class Soulhouse {
     if (!["read", "town", "begin", "pinCode", "finish"].includes(op)) u.rev++;
     return {
       id,
+      hasRecovery: !!u.hasRecovery,
       library: u.library,
       v: u.v,
       rev: u.rev,

@@ -1,27 +1,9 @@
 import { createServer } from "node:http";
-import {
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { createReadStream, existsSync, statSync } from "node:fs";
 import { resolve, extname, sep } from "node:path";
-import { Arena } from "./rooms";
-const dir = "server/.data",
-  file = dir + "/ratings.json";
-mkdirSync(dir, { recursive: true });
-const ratings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-const state = dir + "/arena.json";
-const arena: Arena = new Arena(ratings, () => {
-  writeFileSync(state + ".tmp", JSON.stringify(arena.snapshot()), {
-    mode: 0o600,
-  });
-  renameSync(state + ".tmp", state);
-});
-if (existsSync(state)) arena.restore(JSON.parse(readFileSync(state, "utf8")));
+import { openArena } from "./vault-db";
+process.umask(0o077);
+const arena = openArena(process.env.CRYPT_DATA || "server/.data");
 const root = resolve("dist");
 const types: Record<string, string> = {
   ".html": "text/html",

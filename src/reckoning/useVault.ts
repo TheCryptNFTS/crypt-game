@@ -1,3 +1,4 @@
+import { track } from "./Research";
 import { useEffect, useRef, useState } from "react";
 import { act, earn, roll, fresh, stamp, type Wallet } from "./soul";
 import { read, save } from "./progress";
@@ -43,7 +44,11 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
                     ),
               rev: prev.rev + 1,
             };
-      put(next);
+      const { backup, ...safe } = next;
+      put(safe);
+      if (c.op === "open") track("pack");
+      if (c.op === "invite") track("accept");
+      if (c.op === "trade") track("trade");
       return next;
     } catch (e) {
       if (!force) {
@@ -94,6 +99,15 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
     if (m.mode === "Creator Cup") return "Score submitted · See the cup table";
     return (
       [
+        ...(w.seals || []).flatMap((n, i) =>
+          n > (v.seals?.[i] || 0)
+            ? [
+                n === 3
+                  ? "Oracle art unlocked · Vault → Oracles"
+                  : "Oracle seal " + n + "/3",
+              ]
+            : [],
+        ),
         ds > 0 ? "+" + ds + " Souls" : "",
         dp > 0 ? "+" + dp + " DP" : "",
         pack > 0 ? "+" + pack + " pack" : "",

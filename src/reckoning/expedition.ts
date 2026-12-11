@@ -153,7 +153,7 @@ export const puzzles = [
   ["One last light", "Win without taking the centre. The enemy will pass."],
   [
     "A second dawn",
-    "Your buried Ascent returns to the right. The rival will pass.",
+    "Your buried Echo returns to the right. The rival will pass.",
   ],
   [
     "After the storm",
@@ -203,6 +203,7 @@ export function puzzle(index: number) {
   return d;
 }
 export type Frame = {
+  returns?: { id: number; to: number; side: number }[];
   m: number[][];
   units: number[][][];
   sites: number[];
@@ -210,6 +211,15 @@ export type Frame = {
 };
 export function frame(d: Duel): Frame {
   return {
+    returns: d.over
+      ? d.sides.flatMap((s, side) =>
+          s.lanes.flatMap((a, to) =>
+            a
+              .filter((u) => u.burialFrom != null)
+              .map(({ id }) => ({ id, to, side })),
+          ),
+        )
+      : undefined,
     m: scores(d),
     units: d.sides.map((s) => s.lanes.map((a) => a.map((x) => x.id))),
     sites: d.sites.map((x, l) => (l < d.round ? x : -1)),

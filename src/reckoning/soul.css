@@ -912,3 +912,314 @@
   letter-spacing: 0.1em;
   filter: drop-shadow(0 0 4px #000);
 }
+.rk .oracle-link {
+  background: linear-gradient(100deg, #312048, #14132c);
+  border: 1px solid #b3875566;
+  border-radius: 9px;
+  padding: 11px 4px;
+  color: #ffe2a4;
+  width: 100%;
+  font-size: 13px;
+}
+.rk .oracle-gallery {
+  text-align: center;
+  padding: 12px 1px;
+  display: grid;
+  gap: 10px;
+}
+.rk .oracle-strip {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+.rk .oracle-strip button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  padding: 0;
+  border: 2px solid transparent;
+  opacity: 0.65;
+  min-width: 0;
+}
+.rk .oracle-strip button[aria-pressed="true"] {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--ink);
+}
+.rk .oracle-strip img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+}
+.rk .oracle-strip b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: #fde68c;
+}
+.rk .oracle-panel {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  text-align: left;
+  background: radial-gradient(
+    closest-side at 32% 50%,
+    color-mix(in srgb, var(--ink) 24%, transparent),
+    transparent
+  );
+}
+.rk .oracle-panel em {
+  font: italic 18px/1.25 Georgia;
+  color: #fbdfb7;
+}
+.rk .oracle-panel h3 {
+  margin: 4px auto 9px;
+}
+.rk .oracle-plate {
+  position: relative;
+  flex: none;
+  width: min(42%, 210px);
+  border: 1px solid #f5c67e;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 22px #0009;
+  animation: turnSeal 0.55s ease-out;
+}
+.rk .oracle-plate img {
+  display: block;
+  width: 100%;
+}
+.rk .oracle-plate strong {
+  position: absolute;
+  bottom: 5%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #ffe8b8;
+  font: small-caps bold 22px Georgia;
+  text-shadow: 0 2px 4px #000;
+  background: linear-gradient(transparent, #070618 40%);
+}
+.rk .oracle-progress {
+  color: #fff0cc;
+  letter-spacing: 1px;
+}
+.rk .oracle-progress span {
+  font-size: 23px;
+  color: #514365;
+  margin-right: 8px;
+}
+.rk .oracle-progress .lit {
+  color: #ffdf8f;
+  text-shadow: 0 0 10px var(--ink);
+}
+@keyframes turnSeal {
+  from {
+    transform: perspective(600px) rotateY(-70deg);
+    opacity: 0.4;
+  }
+}
+@media (max-width: 540px) {
+  .rk .oracle-panel {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+  .rk .oracle-plate {
+    width: min(42vw, 20vh);
+  }
+  .rk .oracle-panel h3 {
+    font-size: 22px;
+  }
+  .rk .oracle-strip {
+    gap: 0;
+  }
+  .rk .oracle-gallery p {
+    font-size: 13px;
+    line-height: 1.35;
+    margin: 6px 0;
+  }
+}
+.rk .oracle-rise {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, #674298cf, #0b0817ef 72%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  animation: shroud 2.85s both;
+  isolation: isolate;
+}
+.rk .oracle-rise strong {
+  font: small-caps bold clamp(30px, 6vh, 64px) Georgia;
+  letter-spacing: 0.06em;
+  color: #fff1ba;
+  text-shadow: 0 0 25px #ffb957;
+}
+.rk .oracle-rise > div {
+  display: flex;
+  gap: 15px;
+}
+.rk .oracle-rise .halo-ring {
+  width: min(85vw, 50vh);
+  aspect-ratio: 1;
+  position: absolute;
+  border-radius: 50%;
+  border: 4px double #ffd887;
+  box-shadow:
+    0 0 50px #a266ff,
+    inset 0 0 50px #a266ff;
+  background: repeating-conic-gradient(#ffdf9638 0 1deg, transparent 1deg 6deg);
+  animation: ringBirth 2.8s both;
+  z-index: -1;
+}
+.rk .halo-ring:before,
+.rk .halo-ring:after {
+  content: "";
+  position: absolute;
+  inset: 14.65%;
+  border: 1px solid #ffdf967a;
+}
+.rk .halo-ring:after {
+  transform: rotate(45deg);
+}
+.rk .rising-card {
+  display: grid;
+  justify-items: center;
+  width: min(37vw, 19vh);
+  gap: 10px;
+  animation: fromAsh 2.7s both;
+}
+.rk .rising-card .rk-face {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5/7;
+  box-shadow: 0 0 19px #f4b583;
+}
+.rk .rising-card small,
+.rk .rising-card b {
+  color: #fff6df;
+  font-weight: bold;
+  font-size: 14px;
+  text-shadow: 0 1px 4px black;
+}
+@keyframes ringBirth {
+  0% {
+    transform: scale(0.12) rotate(0);
+  }
+  35% {
+    transform: scale(1) rotate(120deg);
+  }
+  100% {
+    transform: scale(1.1) rotate(178deg);
+  }
+}
+@keyframes fromAsh {
+  0%,
+  9% {
+    transform: translateY(50%) scale(0.55);
+    opacity: 0;
+  }
+  32% {
+    transform: translateY(-5%);
+    opacity: 1;
+  }
+  44%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+@keyframes shroud {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  84% {
+    opacity: 1;
+  }
+}
+.rk .recovery-key {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  background: #191e2b;
+  line-height: 1.6;
+  color: #ffe4b1;
+}
+.rk .foil-study {
+  width: 155px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 20px auto 14px;
+  padding: 5px;
+  border: 1px solid #ffe998;
+  border-radius: 16px;
+  box-shadow: 0 0 20px #a349f576;
+}
+.rk .foil-study:before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  background: repeating-conic-gradient(
+    #290e61,
+    #9a46e2 18deg,
+    #ffc96b 51deg,
+    #fff 60deg,
+    #341071 85deg
+  );
+  animation: eclipse-spin 5s linear infinite;
+}
+.rk .foil-study .rk-face {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5/7;
+}
+.rk .foil-study:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+      130deg,
+      transparent 36%,
+      #8ad1ff61 44%,
+      #fff9 50%,
+      #fb457e54 57%,
+      transparent 66%
+    )
+    no-repeat;
+  background-size: 380% 180%;
+  animation: eclipse-foil 3.2s infinite;
+}
+@keyframes eclipse-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes eclipse-foil {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk .foil-study:before,
+  .rk .foil-study:after,
+  .rk .oracle-plate {
+    animation: none;
+  }
+}

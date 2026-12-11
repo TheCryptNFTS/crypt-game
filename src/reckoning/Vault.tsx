@@ -1,3 +1,5 @@
+import { Concept } from "./Research";
+import { OracleGallery } from "./OracleGallery";
 import React, { useEffect, useRef, useState } from "react";
 import { asset, art, Face, chime, textOf } from "./visual";
 import { Modal } from "./Battle";
@@ -514,25 +516,45 @@ export function Vault({
   };
   return (
     <div className="sb-vault">
-      <div className="wallet">
-        <Coins v={v} />
-        <b>◆ {v.shards} Shards</b>
-      </div>
-      <div className="vault-tabs">
-        {["Packs", "Album", "Season", "Rivals", "Shop", "Honours"].map((x) => (
-          <button
-            key={x}
-            className={x === panel ? "sel" : ""}
-            onClick={() => {
-              focus(-1);
-              section(x);
-            }}
-          >
-            {x}
-          </button>
-        ))}
-      </div>
+      {panel !== "Oracles" && (
+        <>
+          {" "}
+          <div className="wallet">
+            <Coins v={v} />
+            <b>◆ {v.shards} Shards</b>
+          </div>
+          <div className="vault-tabs">
+            {["Packs", "Album", "Season", "Rivals", "Shop", "Honours"].map(
+              (x) => (
+                <button
+                  key={x}
+                  className={x === panel ? "sel" : ""}
+                  onClick={() => {
+                    focus(-1);
+                    section(x);
+                  }}
+                >
+                  {x}
+                </button>
+              ),
+            )}
+          </div>
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
+      {["Packs", "Album", "Season", "Oracles"].includes(panel) && (
+        <button
+          className="oracle-link"
+          onClick={() => section(panel === "Oracles" ? "Season" : "Oracles")}
+        >
+          {panel === "Oracles"
+            ? "‹ Back to season"
+            : "✦  Oracles · Earn ten illustrations through Burial  ›"}
+        </button>
+      )}
+      {panel === "Oracles" && (
+        <OracleGallery state={state} launch={launch} god={id} sound={p.sound} />
+      )}
       {panel === "Packs" && (
         <>
           <div
@@ -746,8 +768,8 @@ export function Vault({
             <h3>{progress} / 155 discovered</h3>
             <progress max="155" value={progress} />
             <p>
-              Complete any row of five to earn 500 Souls and 250 DeadPoints
-              once. All cards are playable from day one.
+              Complete any row of five to earn 20 Souls once. All cards are
+              playable from day one.
             </p>
             <input
               aria-label="Search album"
@@ -846,14 +868,16 @@ export function Vault({
           </p>
           <p>
             {v.season} · {v.dp} DeadPoints this season · {v.career} lifetime.
-            Monthly progress resets at midnight UTC on the first. Earned
+            {v.earnedToday || 0}/150 DP earned today. After the daily limit you
+            still earn Souls. DeadPoints stay in the game and have no cash
+            value. Monthly progress resets at midnight UTC on the first. Earned
             cosmetics stay.
           </p>
           <div className="sb-tile">
             {[
               ["Daily victory", +v.first, 1, "50 Souls"],
               ["Daily Trial", +v.trial, 1, "50 Souls"],
-              ["Weekly wins", v.victories, 5, "300 Souls"],
+              ["Weekly wins", v.victories, 5, "200 Souls"],
               ["Weekly Burials", v.burials, 3, "25 Shards"],
               ["Free pack", v.count % 5, 5, "1 pack"],
             ].map(([title, n, total, award]) => (
@@ -938,6 +962,7 @@ export function Vault({
       )}
       {panel === "Shop" && (
         <>
+          <Concept />
           <h3>The forge</h3>
           <p>
             Use earned Souls to craft the exact edition you want in your album.

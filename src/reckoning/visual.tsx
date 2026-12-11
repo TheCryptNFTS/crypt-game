@@ -1,3 +1,4 @@
+import { oracleArt } from "./oracles";
 import React, { useRef } from "react";
 import units from "../data/curatedCoreSetV2.json";
 import assets from "../data/openseaAssetsSlim.json";
@@ -124,7 +125,11 @@ export function Face({
         draggable={false}
         loading={lazy ? "lazy" : "eager"}
         decoding="async"
-        src={portrait(id, token, variant)}
+        src={
+          edition === undefined && outfit?.illuminated?.includes(id)
+            ? oracleArt(id)
+            : portrait(id, token, variant)
+        }
         alt=""
         onError={(e) => {
           if (!e.currentTarget.src.endsWith("card-back.jpg"))
