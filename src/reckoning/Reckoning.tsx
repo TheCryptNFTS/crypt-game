@@ -1,4 +1,4 @@
-import { KeeperCard, Keepers } from "./Keepers";
+import { Keepers } from "./Keepers";
 import { legends } from "./lineage";
 import { awakenedArt } from "./soul";
 import { KeeperArt } from "./visual";
@@ -598,9 +598,9 @@ export default function Reckoning() {
           <>
             <header className="rk-bar">
               <button className="rk-owner" onClick={() => nav(4)}>
-                {v.guide != null ? (
+                {!v.seasonPortrait && !p.preferCards && v.guide != null ? (
                   <KeeperArt i={v.guide} asc={awakenedArt(v, v.guide)} />
-                ) : v.style > 0 ? (
+                ) : v.seasonPortrait || v.style > 0 ? (
                   <Grim style={v.style} />
                 ) : (
                   <img
@@ -686,7 +686,7 @@ export default function Reckoning() {
                   </div>
                   <div className="rk-headline">
                     <div className="rk-kicker">
-                      The Crypt <span>✦</span> Keepers
+                      The Crypt <span>✦</span> Soulbound
                     </div>
                     <h1>
                       <img
@@ -699,38 +699,27 @@ export default function Reckoning() {
                   </div>
                   <div className="rk-showcase">
                     <div className="rk-orbit" />
-                    {!p.preferCards && (!v.bound?.length || v.guide != null)
-                      ? [
-                          v.guide === 1 ? 3 : 1,
-                          v.guide === 6 ? 10 : 6,
-                          v.guide ?? 0,
-                        ].map((k, index) => (
-                          <button
-                            key={k}
-                            className={"rk-hero hero" + index}
-                            onClick={() => showKeepers(k)}
-                            aria-label={"Meet " + legends[k][1]}
-                          >
-                            <KeeperCard i={k} asc={awakenedArt(v, k)} />
-                          </button>
-                        ))
-                      : [v.display[1] ?? 7, v.display[2] ?? 70, p.star].map(
-                          (id, i) => (
-                            <button
-                              className={"rk-hero hero" + i}
-                              key={i}
-                              onClick={() => view(id)}
-                              aria-label={"Inspect " + cards[id].name}
-                            >
-                              <Face
-                                id={id}
-                                token={p.portraits[id]}
-                                variant={p.variants[id]}
-                                mastery={p.mastery[id] || 0}
-                              />
-                            </button>
-                          ),
-                        )}
+                    {[
+                      v.display[1] ?? 146,
+                      v.display[2] ?? 154,
+                      !p.preferCards && v.guide != null
+                        ? legends[v.guide][0]
+                        : p.star,
+                    ].map((id, i) => (
+                      <button
+                        key={i}
+                        className={"rk-hero hero" + i}
+                        onClick={() => view(id)}
+                        aria-label={"Inspect " + cards[id].name}
+                      >
+                        <Face
+                          id={id}
+                          token={p.portraits[id]}
+                          variant={p.variants[id]}
+                          mastery={p.mastery[id] || 0}
+                        />
+                      </button>
+                    ))}
                   </div>
                   <div className="rk-actions">
                     <button
@@ -741,13 +730,8 @@ export default function Reckoning() {
                       {!store.checked
                         ? "Opening the Crypt…"
                         : !v.bound?.length
-                          ? "✦ Choose your free Keeper"
-                          : (v.guide == null
-                              ? "Keepers"
-                              : legends[v.guide][1]) +
-                            " · " +
-                            v.bound.length +
-                            "/12 Keepers"}
+                          ? "Explore 12 etched cards"
+                          : "Etched collection · " + v.bound.length + "/12"}
                       <Icon name="next" size={15} />
                     </button>
                     <button
@@ -834,7 +818,7 @@ export default function Reckoning() {
                     </div>
                     <div className="rk-extras">
                       <button className="rk-link" onClick={() => show("learn")}>
-                        Learn with Grim
+                        Learn to play
                       </button>
                       <button
                         className="rk-link"
@@ -880,7 +864,7 @@ export default function Reckoning() {
                   {tab === 1 && (
                     <>
                       <button className="rk-gold" onClick={() => showKeepers()}>
-                        My Keepers · {v.bound?.length || 0}/12
+                        Etched collection · {v.bound?.length || 0}/12
                       </button>
                       <button
                         className="rk-line"
@@ -1223,13 +1207,13 @@ export default function Reckoning() {
               </Modal>
             )}
             {popup === "learn" && (
-              <Modal title="Grim’s first lesson" close={() => show("")}>
+              <Modal title="First duel" close={() => show("")}>
                 <div className="kc-grim">
                   <KeeperArt i={0} />
                 </div>
                 <p>
-                  I keep the graves. You win two of the three Crypts. I’ll stay
-                  with you through your first duel.
+                  Win two of the three Crypts in six rounds. Bury a card to
+                  bring it back elsewhere on the final turn.
                 </p>
                 <button
                   className="rk-gold"

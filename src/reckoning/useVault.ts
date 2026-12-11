@@ -110,10 +110,10 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
             : [],
         ),
         (w.crowns?.length || 0) > (v.crowns?.length || 0)
-          ? "Crown earned · Awaken a Keeper"
+          ? "Crown earned · Choose alternate art"
           : "",
         w.count > v.count && w.count % 20 === 0 && w.count <= 220
-          ? "Keeper key earned"
+          ? "Etching key earned"
           : "",
         v.foilTrial && !w.foilTrial
           ? "Eclipse trial complete · Vault → Shop"

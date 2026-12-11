@@ -1,5 +1,17 @@
+import { legends, skinOf } from "./lineage";
+import { awakenedArt } from "./soul";
+import { oracleArt } from "./oracles";
 import React, { useEffect, useRef, useState } from "react";
-import { Face, asset, art, pictures, textOf, chime } from "./visual";
+import {
+  Face,
+  asset,
+  art,
+  pictures,
+  textOf,
+  chime,
+  portrait,
+  Wardrobe,
+} from "./visual";
 import { type Profile } from "./progress";
 import { type Duel } from "./engine";
 import { cards, colours, factions, places } from "./catalog";
@@ -45,7 +57,23 @@ export function Relic({
   const [side, flip] = useState(0),
     [record, toggle] = useState(false);
   const c = cards[id],
-    pic = pictures[c.art],
+    wallet = React.useContext(Wardrobe),
+    index =
+      edition === undefined && !p.portraits[id] && !p.variants[id]
+        ? skinOf(wallet, id)
+        : -1,
+    alt = index >= 0 && awakenedArt(wallet, index),
+    activeArt = alt
+      ? legends[index][9]
+      : p.variants[id] && c.f < 5
+        ? 36 * c.f + 29 + ((id % 29) % 7)
+        : c.art,
+    pic = pictures[activeArt],
+    full = alt
+      ? art(activeArt)
+      : edition === undefined && wallet?.illuminated?.includes(id)
+        ? oracleArt(id)
+        : portrait(id, p.portraits[id], p.variants[id]),
     n = p.mastery[id] || 0,
     g = seals[id - 145],
     title = tiers.filter(([x]) => n >= x).pop()!,
@@ -55,22 +83,30 @@ export function Relic({
     <>
       <button
         aria-label="Flip collectible"
-        className="flip"
+        className={side === 2 ? "flip art-only" : "flip"}
         onClick={() => {
-          flip(1 - side);
+          flip(side === 0 ? 1 : 0);
           chime(p.sound, "lock");
         }}
       >
-        <div className={"relic " + (side ? "turned" : "")}>
+        <div className={"relic " + (side === 1 ? "turned" : "")}>
           <div className="front">
-            <Face
-              large
-              edition={edition}
-              id={id}
-              variant={p.variants[id]}
-              token={p.portraits[id]}
-              mastery={n}
-            />
+            {side === 2 ? (
+              <img
+                src={full}
+                alt={c.name + " · full artwork"}
+                className="rk-unframed"
+              />
+            ) : (
+              <Face
+                large
+                edition={edition}
+                id={id}
+                variant={p.variants[id]}
+                token={p.portraits[id]}
+                mastery={n}
+              />
+            )}
           </div>
           <div
             className={
@@ -104,7 +140,7 @@ export function Relic({
         </div>
       </button>
       <div className="rk-chips faces">
-        {["Front", "Reverse"].map((x, i) => (
+        {["Front", "Reverse", "Art"].map((x, i) => (
           <button
             key={i}
             className={side === i ? "on" : ""}
@@ -115,7 +151,13 @@ export function Relic({
         ))}
         <button onClick={() => toggle(!record)}>Record</button>
       </div>
-      <p>{side ? g?.[2] || lore[c.f] : textOf(id)}</p>
+      <p>
+        {side === 2
+          ? "The Crypt · " + String(id + 1).padStart(3, "0") + " / 155"
+          : side === 1
+            ? g?.[2] || lore[c.f]
+            : textOf(id)}
+      </p>
       <small>
         {g && title[0] === 10 ? "Prismatic" : title[1]} · {n} duels{" "}
         {next
@@ -144,7 +186,7 @@ export function Relic({
               )
               .join(" · ")}
           </p>
-          <img className="original" src={art(c.art)} alt={pic.name} />
+          <img className="original" src={art(activeArt)} alt={pic.name} />
         </section>
       )}
     </>

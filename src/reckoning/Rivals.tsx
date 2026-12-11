@@ -91,19 +91,19 @@ export function Rivals({
     <>
       <section className="sb-tile bluff">
         <div className="sb-caption">
-          Grim’s bluff · {id ? "24-hour challenge" : "Pass & play"}
+          Burial bluff · {id ? "24-hour challenge" : "Pass & play"}
         </div>
-        <h3>Can you catch Grim?</h3>
+        <h3>Predict the return</h3>
         {b && (
           <>
-            <p>Grim left the centre. “I’ll come back on the {side(b.tell)}.”</p>
+            <p>Echo left the centre. “I’ll come back on the {side(b.tell)}.”</p>
             {b.pick != null ? (
               <>
                 <b>
                   {b.pick === b.to
-                    ? "Caught him! +5 in a duel."
-                    : "Miss! Grim fooled you."}{" "}
-                  He went {side(b.to)}.
+                    ? "Correct. A Ward would earn +5 in a duel."
+                    : "Miss."}{" "}
+                  Echo returned on the {side(b.to)}.
                 </b>
                 {!id && (
                   <button
@@ -145,7 +145,7 @@ export function Rivals({
         {mine && !again ? (
           <>
             <p>
-              {mine.hits} caught Grim out of {mine.total} guesses · Ends{" "}
+              {mine.hits} correct out of {mine.total} guesses · Ends{" "}
               {new Date(mine.until).toLocaleString()}
             </p>
             <button
@@ -176,8 +176,7 @@ export function Rivals({
           (!b || (b.pick != null && id)) && (
             <>
               <p>
-                {b ? "Bluff them back. " : ""}Choose what Grim says, then hide
-                him.{" "}
+                {b ? "Bluff them back. " : ""}Choose the clue, then hide Echo.{" "}
                 {id
                   ? "One guess per account. A new challenge replaces your old link."
                   : "Let a friend try to read your bluff."}

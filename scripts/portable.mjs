@@ -52,8 +52,6 @@ for (const f of [
   "gold-sovereignty-district.jpg",
   "the-crypt-entrance.jpg",
   "card-back.jpg",
-  "bound.webp",
-  "ascended.webp",
   "wc-victory.jpg",
   "wc-defeat.jpg",
   "title-hero-loop.mp4",
@@ -70,10 +68,10 @@ const js = result.outputFiles
   .find((f) => f.path.endsWith(".js"))
   .text.replaceAll("</script", "<\\/script");
 writeFileSync(
-  out + "/Crypt-Keepers.html",
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Crypt · Keepers</title><style>body{margin:0;background:#080b10}${css}</style><div id="root"></div><script>globalThis.cryptFiles=${JSON.stringify(files)};${js}</script></html>`,
+  out + "/Crypt-Soulbound-Edition.html",
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Crypt · Soulbound</title><style>body{margin:0;background:#080b10}${css}</style><div id="root"></div><script>globalThis.cryptFiles=${JSON.stringify(files)};${js}</script></html>`,
 );
-const dir = out + "/Keepers-Arena";
+const dir = out + "/Soulbound-Edition-Arena";
 mkdirSync(dir, { recursive: true });
 cpSync("dist", dir + "/dist", { recursive: true });
 cpSync("SOULBOUND.md", dir + "/SOULBOUND.md");
@@ -93,7 +91,7 @@ for (const [entry, name] of [
 }
 writeFileSync(
   dir + "/START.txt",
-  `The Crypt · Keepers
+  `The Crypt · Soulbound
 Use Node.js 24 and extract the full folder. No npm install is needed for this build.
 From this directory run
 

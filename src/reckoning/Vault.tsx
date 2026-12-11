@@ -1,7 +1,7 @@
 import { Concept } from "./Research";
 import { OracleGallery } from "./OracleGallery";
 import React, { useEffect, useRef, useState } from "react";
-import { asset, art, Face, chime, textOf } from "./visual";
+import { art, Face, chime, textOf } from "./visual";
 import { Modal } from "./Battle";
 import { cards, factions } from "./catalog";
 import {
@@ -41,118 +41,17 @@ export function Coins({ v }: { v: Wallet }) {
 }
 export function Grim({ style = 0 }: { style?: number }) {
   return (
-    <svg
+    <img
+      alt={keepers[style]}
       className="grim"
-      viewBox="0 0 152 148"
-      role="img"
-      aria-label={keepers[style]}
-      style={{ filter: "hue-rotate(" + [0, 128, -93, 65, -30][style] + "deg)" }}
-    >
-      <defs>
-        <linearGradient id="cloak" x2=".7" y2=".95">
-          <stop stopColor="#745bb6" />
-          <stop offset=".5" stopColor="#332357" />
-          <stop offset="1" stopColor="#0b111f" />
-        </linearGradient>
-        <linearGradient id="bone" x2=".2" y2="1">
-          <stop stopColor="#fff7d9" />
-          <stop offset=".75" stopColor="#e4caab" />
-          <stop offset="1" stopColor="#937370" />
-        </linearGradient>
-      </defs>
-      <circle cx="76" cy="72" r="62" fill="#211a32" stroke="#ab8855" />
-      <circle
-        cx="76"
-        cy="72"
-        r="56"
-        stroke="#f6ce83"
-        strokeDasharray="1 5"
-        fill="none"
-      />
-      <path
-        d="M36 93Q12 75 38 31Q59 3 112 6L105 20Q142 50 124 87L112 98L132 133L99 126L78 144L48 131L20 136Z"
-        fill="url(#cloak)"
-        stroke="#c59b77"
-        strokeWidth="2"
-      />
-      <path
-        d="M31 70Q48 34 77 28Q115 33 124 68Q117 107 78 110Q31 102 31 70"
-        fill="#0b0914"
-        stroke="#f9d178"
-        strokeWidth="3"
-      />
-      {style === 1 && (
-        <path
-          d="M38 40L9 19L12 67L29 62L18 88L42 76M117 40L144 19L140 67L125 62L139 88L113 76"
-          fill="#9660ce"
-          stroke="#ffe9ae"
-          strokeWidth="3"
-        />
-      )}
-      {style === 2 && (
-        <path
-          d="M9 128L45 9M43 11L21 4L16 20L35 26Z"
-          fill="#bd9d6a"
-          stroke="#e7c489"
-          strokeWidth="4"
-        />
-      )}
-      {style === 3 && (
-        <path
-          d="M48 38L34 4L64 21L77 2L89 22L119 4L106 38Z"
-          fill="#faaf44"
-          stroke="#fff1be"
-          strokeWidth="3"
-        />
-      )}
-      {style === 4 && (
-        <path
-          d="M39 37L10 5L11 29L31 56M114 37L142 5L141 29L120 56M78 43L67 22L78 6L89 22Z"
-          fill="#c7becf"
-          stroke="#fff1be"
-          strokeWidth="3"
-        />
-      )}
-      <g transform="rotate(-7 76 72)">
-        <path
-          d="M50 82C24 23 128 22 106 78L100 82L95 95L60 96L58 85Z"
-          fill="url(#bone)"
-          stroke="#82565a"
-          strokeWidth="1.5"
-        />
-        <g fill="#1c1129">
-          <ellipse cx="62" cy="68" rx="12" ry="13" />
-          <ellipse cx="93" cy="68" rx="12" ry="13" />
-          <path d="M77 73L72 81L81 81Z" />
-        </g>
-        <g fill="#83fbfc" className="eyes">
-          <circle cx="65" cy="69" r="5" />
-          <circle cx="95" cy="69" r="5" />
-        </g>
-        <path
-          d="M60 85Q76 94 96 84M68 85L68 92M77 86L77 93M86 85L86 92"
-          fill="none"
-          stroke="#543640"
-          strokeWidth="2"
-        />
-      </g>
-      <path
-        d="M43 102L77 120L107 101M43 109L76 125L108 108"
-        fill="none"
-        stroke="#dba466"
-        strokeWidth="2"
-      />
-      <path
-        d="M77 108L86 118L77 130L68 118Z"
-        stroke="#ffcf66"
-        strokeWidth="3"
-        fill="#75e5ff"
-      />
-      <path
-        d="M33 12L35 22L42 25L35 27L33 37L30 27L22 25L30 22Z"
-        fill="#fff3ac"
-      />
-    </svg>
+      style={{
+        borderRadius: "50%",
+        aspectRatio: "1",
+        objectFit: "cover",
+        border: "1px solid #b49354",
+      }}
+      src={art([180, 101, 186, 173, 187][style])}
+    />
   );
 }
 function Casket({ active }: { active: boolean }) {
@@ -711,7 +610,9 @@ export function Vault({
                     : "Equip " + grades[tier]}
                 </button>
                 <div className="rk-chips">
-                  <button onClick={() => update({ star: id })}>
+                  <button
+                    onClick={() => update({ star: id, preferCards: true })}
+                  >
                     {p.star === id ? "On home" : "Feature on home"}
                   </button>
                   <button onClick={() => command({ op: "pin", id })}>
@@ -859,8 +760,8 @@ export function Vault({
           <p>
             {
               [
-                "Grim stole a key from the Ferryman. Its teeth glow in the presence of the dead.",
-                "Ash can smell the key through the ground. The trail runs beneath the throne.",
+                "A key was stolen from the Ferryman. Its teeth glow in the presence of the dead.",
+                "Cinders mark the thief’s path. The trail runs beneath the throne.",
                 "The Forgotten King offers a crown for the key. One face of the crown bears your name.",
                 "At the last gate, the Guardian turns the key. All the voices of the buried answer at once.",
               ][chapter]
@@ -916,19 +817,26 @@ export function Vault({
               </button>
             </div>
           ))}
-          <h3>Companions</h3>
+          <h3>Season portraits</h3>
           <div className="companions">
             {keepers.map((name, i) => (
               <button
                 key={i}
-                className={"sb-tile " + (v.style === i ? "chosen" : "")}
+                className={
+                  "sb-tile " +
+                  ((v.seasonPortrait || (v.guide == null && v.style > 0)) &&
+                  v.style === i
+                    ? "chosen"
+                    : "")
+                }
                 disabled={busy || !v.companions.includes(i)}
                 onClick={() => command({ op: "companion", id: i })}
               >
                 <Grim style={i} />
                 {name}
                 <small>
-                  {v.style === i
+                  {(v.seasonPortrait || (v.guide == null && v.style > 0)) &&
+                  v.style === i
                     ? "Selected"
                     : v.companions.includes(i)
                       ? "Choose"
@@ -944,19 +852,11 @@ export function Vault({
             ))}
           </div>
           <details>
-            <summary>Meet the keepers</summary>
+            <summary>Season portraits</summary>
             <p>
-              Grim, the little keeper, stole a key from the Ferryman. The lock
-              it fits is buried inside a crown.
+              Earn each portrait through play. Select an unlocked portrait to
+              display it beside your level.
             </p>
-            {[
-              "Ash · A hatchling who hoards the last sparks of fallen Gods.",
-              "The Ferryman · He gives the dead a second crossing. The third costs a memory.",
-              "The Forgotten King · The crown still speaks, even though its owner vanished.",
-              "The Last Guardian · She has watched an empty gate for a thousand years.",
-            ].map((l, i) => (
-              <p key={l}>{l}</p>
-            ))}
           </details>
         </>
       )}

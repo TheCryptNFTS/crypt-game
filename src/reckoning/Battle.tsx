@@ -413,12 +413,12 @@ export function Battle({
     if (guided && !plan.plays.length)
       return [
         "",
-        "Grim · Tap a bright 1, then choose a Crypt.",
-        "Grim · Tap your deployed card. Bury it elsewhere for round six.",
-        "Grim · Tap a Crypt name to see its bonus.",
-        "Grim · Fill two Crypts. Save one space for a return.",
-        "Grim · This is your last chance to bury an ally.",
-        "Grim · Win two Crypts. Your buried ally returns now.",
+        "Tap a bright 1, then choose a Crypt.",
+        "Tap your deployed card. Bury it elsewhere for round six.",
+        "Tap a Crypt name to see its bonus.",
+        "Fill two Crypts. Save one space for a return.",
+        "This is your last chance to bury an ally.",
+        "Win two Crypts. Your buried ally returns now.",
       ][r];
     if (r === 1)
       return "Win two Crypts. Tap a glowing card, then its destination.";

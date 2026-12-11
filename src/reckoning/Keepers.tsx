@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { legends, keeperDeck } from "./lineage";
 import { keysLeft, awakenedArt } from "./soul";
 import { cards } from "./catalog";
-import { KeeperArt, chime, textOf, keeperSound } from "./visual";
+import { Filigree, KeeperArt, chime, textOf, keeperSound } from "./visual";
 import type { VaultState } from "./useVault";
 import type { Profile } from "./progress";
 import { track } from "./Research";
@@ -16,12 +16,12 @@ export function KeeperCard({ i, asc = false }: { i: number; asc?: boolean }) {
       style={{ "--ink": hue } as React.CSSProperties}
     >
       <KeeperArt i={i} asc={asc} />
-      <i className="kc-trim" />
+      <Filigree />
       <span className="kc-star">✦</span>
       <div>
-        <small>{asc ? "Awakened" : title}</small>
+        <small>{asc ? "Crown" : title}</small>
         <b>{name}</b>
-        <span>{cards[id].name}</span>
+        <span>THE CRYPT · {String(i + 1).padStart(2, "0")} / 12</span>
       </div>
     </div>
   );
@@ -72,10 +72,10 @@ export function Keepers({
       op === "awaken"
         ? ending
         : op === "bind"
-          ? name + " joined you."
+          ? name + " · Etched edition unlocked."
           : op === "classicArt"
             ? "Original portraits restored."
-            : name + " is your guide.",
+            : name + " featured on home.",
     );
     if (op === "bind" || op === "awaken") {
       track(op);
@@ -86,15 +86,15 @@ export function Keepers({
     <section className="kc" style={{ "--ink": hue } as React.CSSProperties}>
       <div className="kc-head">
         <button onClick={close}>‹ Home</button>
-        <b>{v.bound?.length || 0} / 12 Keepers</b>
+        <b>{v.bound?.length || 0} / 12 etchings</b>
         <span>
-          {keys} keys · {crowns} ♛
+          {keys} {keys === 1 ? "key" : "keys"} · {crowns} ♛
         </span>
       </div>
       <div className="kc-body">
         <div className="kc-art">
           <button
-            aria-label="Previous Keeper"
+            aria-label="Previous card"
             onClick={() => choose((i + 11) % 12)}
           >
             ‹
@@ -109,13 +109,13 @@ export function Keepers({
           >
             <KeeperCard key={i + ":" + show} i={i} asc={show} />
           </button>
-          <button aria-label="Next Keeper" onClick={() => choose((i + 1) % 12)}>
+          <button aria-label="Next card" onClick={() => choose((i + 1) % 12)}>
             ›
           </button>
         </div>
         <div className="kc-info">
           <div className="sb-caption">
-            {show ? (asc ? "Awakened" : "Awakened · preview") : title}
+            {show ? (asc ? "Crown" : "Crown · preview") : title}
           </div>
           <h2>{name}</h2>
           <button
@@ -154,8 +154,8 @@ export function Keepers({
               </button>
               {first && (
                 <small>
-                  {show ? "Awakened preview only. " : ""}Choose one free base
-                  portrait. Earn the others by playing. All battle abilities are
+                  {show ? "Crown preview only. " : ""}Choose one free etched
+                  edition. Earn the others by playing. All battle abilities are
                   available now.
                 </small>
               )}
@@ -167,15 +167,15 @@ export function Keepers({
                 disabled={busy}
                 onClick={() => play(keeperDeck(i))}
               >
-                Try {name}’s deck
+                Try the {name} deck
               </button>
-              {v.guide !== i && (
+              {(v.guide !== i || p.preferCards) && (
                 <button
                   className="rk-line"
                   disabled={busy}
                   onClick={() => change("guide")}
                 >
-                  Make {name} my guide
+                  Feature {name} on home
                 </button>
               )}
               {asc ? (
@@ -184,7 +184,7 @@ export function Keepers({
                   onClick={() => change("revert")}
                   disabled={busy}
                 >
-                  Equip {worn ? "original" : "awakened"} portrait
+                  Equip {worn ? "etched" : "Crown"} portrait
                 </button>
               ) : (
                 crowns > 0 && (
@@ -193,14 +193,14 @@ export function Keepers({
                     disabled={busy}
                     onClick={() => change("awaken")}
                   >
-                    Awaken {name} · 1 Crown
+                    Unlock alternate art · 1 Crown
                   </button>
                 )
               )}
             </>
           )}
           <button className="rk-link" onClick={() => flip(!other)}>
-            See {show ? "original" : "awakened"} art
+            Preview {show ? "etched" : "Crown"} art
           </button>
           {owned && (
             <button className="rk-link" onClick={lesson}>
@@ -226,16 +226,17 @@ export function Keepers({
       </div>
       <details>
         <summary>
-          Year of the Keepers · {v.awakened?.length || 0}/12 awakened
+          Crown collection · {v.awakened?.length || 0}/12 unlocked
         </summary>
         <p>
           Earn one key every 20 eligible duels until you have all twelve. Spend
-          each key on any Keeper. Their portrait appears on the matching card.
+          each key on any card in this set. The frame appears on your card in
+          play.
         </p>
         <p>
           Earn a Crown at 500 DeadPoints each calendar month. A Crown unlocks a
-          second illustration and the end of a Keeper’s story. Crowns stay with
-          you. Missed months never reset your collection.
+          second illustration and the final chapter of that card’s story. Crowns
+          stay with you. Missed months never reset your collection.
         </p>
         <progress value={Math.min(v.dp, 500)} max={500} />
         <p>

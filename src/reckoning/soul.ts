@@ -26,8 +26,8 @@ export const tones = [
 export const costs = [10, 15, 25, 40, 90, 180, 350, 600, 900];
 export const orders = ["Embers", "Eclipse", "Ivory", "Tempest"];
 export const keepers = [
-  "Grim",
-  "Ash",
+  "Anubis",
+  "The Pyre",
   "The Ferryman",
   "The Forgotten King",
   "The Last Guardian",
@@ -116,6 +116,7 @@ export type Wallet = {
   last: Pull[];
   log: string[];
   order: number;
+  seasonPortrait?: boolean;
   style: number;
   name: string;
   published: boolean;
@@ -226,7 +227,7 @@ export function pay(v: Wallet, souls: number, dp: number, why: string) {
     (v.crowns?.length || 0) < 12
   ) {
     (v.crowns ??= []).push(v.season);
-    log(v, "Crown earned · Awaken a Keeper");
+    log(v, "Crown earned · Choose alternate art");
   }
   v.career += dp;
   log(v, why + " · +" + souls + " Souls · +" + dp + " DP");
@@ -355,7 +356,7 @@ export function earn(
     if (unlock[i] && !v.companions.includes(i)) {
       v.companions.push(i);
       v.shards += 10;
-      log(v, keepers[i] + " joined you · +10 Shards");
+      log(v, keepers[i] + " portrait unlocked · +10 Shards");
     }
   if (mode === "Ranked") {
     v.ranked++;
@@ -451,14 +452,14 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
     return a.includes(i) ? a.filter((z) => z !== i) : [i, ...a].slice(0, max);
   }
   if (op === "bind" || op === "awaken" || op === "guide" || op === "revert") {
-    need(Number.isInteger(id) && id >= 0 && id < 12, "Unknown Keeper");
+    need(Number.isInteger(id) && id >= 0 && id < 12, "Unknown card");
     const owned = (v.bound ??= []),
       awakened = (v.awakened ??= []);
     if (op === "bind") {
-      need(!owned.includes(id) && keysLeft(v) > 0, "Earn another Keeper key");
+      need(!owned.includes(id) && keysLeft(v) > 0, "Earn another Etching key");
       owned.push(id);
     } else {
-      need(owned.includes(id), "Unlock this Keeper first");
+      need(owned.includes(id), "Unlock this edition first");
       if (op === "awaken") {
         need(
           !awakened.includes(id) && awakened.length < (v.crowns?.length || 0),
@@ -472,6 +473,7 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
       v.unmasked = toggle(v.unmasked || [], id, 12);
     }
     v.guide = id;
+    v.seasonPortrait = false;
   } else if (op === "classicArt") {
     delete v.guide;
   } else if (op === "open") {
@@ -586,6 +588,7 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
   } else if (op === "companion") {
     need(v.companions.includes(id));
     v.style = id;
+    v.seasonPortrait = true;
   } else if (op === "order") {
     need(
       Number.isInteger(id) && orders[id] && (v.order < 0 || v.points === 0),

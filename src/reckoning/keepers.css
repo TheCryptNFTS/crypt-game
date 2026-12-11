@@ -11,10 +11,11 @@
   display: block;
   top: 50%;
   left: 50%;
-  width: 102cqmax;
-  height: 102cqmax;
+  width: 100%;
+  height: 100%;
+  background-position: 50% 44%;
   transform: translate(-50%, -50%);
-  background-size: 400% 300%;
+  background-size: cover;
   background-repeat: no-repeat;
 }
 .rk .rk-owner > .kc-crop,
@@ -450,4 +451,170 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+.rk .rk-filigree {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  color: #ffdf99;
+  filter: drop-shadow(0 1px 1px #180d08);
+  opacity: 0.88;
+}
+.rk .rk-face:not(.big) .rk-filigree {
+  display: none;
+}
+.rk .rk-hero .rk-face .rk-filigree,
+.rk .rk-face[data-etched="true"] .rk-filigree {
+  display: block;
+}
+.rk .rk-face.big:before,
+.rk .rk-hero .rk-face.tier4:before,
+.rk .rk-face[data-etched="true"]:before {
+  border: none;
+}
+.rk .rk-face.big .rk-label {
+  padding-bottom: 12%;
+}
+.rk .rk-face.big .rk-label b {
+  font-size: 10.4cqw;
+  letter-spacing: 0.025em;
+}
+.rk .rk-face.big .rk-label small {
+  font-size: 4.5cqw;
+  margin-top: 2%;
+}
+.rk .rk-face.big .rk-index {
+  position: absolute;
+  inset: auto 0 4.3%;
+  font: 700 4cqw Keeper;
+  text-align: center;
+  color: #f0d7a0;
+  letter-spacing: 0.16em;
+  z-index: 4;
+  text-shadow: 0 1px 2px black;
+}
+.rk :is(.rk-hero, .flip, .opening, .preview) .rk-face :is(.rk-cost, .rk-power) {
+  width: 21cqw;
+  height: 21cqw;
+  font-size: 13.5cqw;
+  top: 4.5%;
+  z-index: 4;
+  border: 1px solid #ffe3a0;
+  box-shadow:
+    0 0 0 1px #492813,
+    0 0 0 2px #ad8350,
+    inset 0 1px 5px #fff7,
+    0 2px 8px #000;
+}
+.rk :is(.rk-hero, .flip, .opening, .preview) .rk-face .rk-cost {
+  left: 6%;
+}
+.rk :is(.rk-hero, .flip, .opening, .preview) .rk-face .rk-power {
+  right: 6%;
+}
+.rk .rk-face.big .edLabel {
+  font-size: 4cqw;
+  letter-spacing: 0.075em;
+}
+.rk .rk-face.big[data-lit="true"] .rk-sheen {
+  background:
+    radial-gradient(
+      ellipse 58% 44% at var(--gx) var(--gy),
+      #fff7,
+      #fee2b529 46%,
+      transparent 89%
+    ),
+    linear-gradient(
+        122deg,
+        transparent 42%,
+        #b4ffff51 46%,
+        #ffec913d 50%,
+        #cb89ff45 55%,
+        transparent 60%
+      )
+      var(--gx) var(--gy) / 320% 210%;
+  animation: none;
+}
+.rk .rk-face.big[data-lit="true"] .rk-filigree {
+  color: #fffcdc;
+  filter: drop-shadow(0 0 3px #eeb952);
+}
+.rk .rk-face[data-etched="true"] .rk-sheen,
+.rk .kc-card .kc-crop:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse at 50% 40%,
+    transparent 0 3px,
+    #e3c98138 3.5px 4px
+  );
+  mask-image: radial-gradient(ellipse, #0000 40%, black 90%);
+  pointer-events: none;
+}
+.rk .engraved:after {
+  box-shadow: inset 0 0 15px #b987ffb0;
+}
+.rk .kc-card.asc .rk-filigree {
+  color: #f4dfff;
+  filter: drop-shadow(0 0 3px #bd6aff);
+}
+.rk .kc-card > div b {
+  font-size: 12.5cqw;
+  letter-spacing: 0.02em;
+}
+.rk .kc-card > div span {
+  display: block;
+  margin-top: 4%;
+  font-size: 4.25cqw;
+}
+.rk .rk-unframed {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #050508;
+  border-radius: 7px;
+}
+.rk .rk-hero.hero2 .rk-face .rk-label:before {
+  display: none;
+}
+.rk .rk-hero.hero2 .rk-label {
+  padding-bottom: 9%;
+}
+.rk .rk-hero.hero2 .rk-face .rk-label b {
+  font-size: 12cqw;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk .rk-hero.hero2 .rk-face img {
+    animation: none;
+  }
+}
+.rk .flip.art-only {
+  aspect-ratio: 1;
+  width: min(100%, 52dvh, 440px);
+  touch-action: auto;
+}
+.rk .flip.art-only .rk-unframed {
+  background: transparent;
+}
+.rk .rk-face.big .rk-index {
+  bottom: 5.4%;
+  font-size: 4.2cqw;
+}
+.rk .rk-face.big .rk-label {
+  padding-bottom: 13.5%;
+}
+.rk .rk-face.big[data-rare="true"]:not([data-lit="true"]) .rk-sheen {
+  opacity: 0.32;
+}
+.rk .rk-face.big[data-rare="false"]:not([data-lit="true"]) .rk-sheen {
+  opacity: 0.38;
+}
+.rk .rk-face.big {
+  user-select: none;
+  -webkit-user-select: none;
 }

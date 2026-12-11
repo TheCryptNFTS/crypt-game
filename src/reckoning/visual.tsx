@@ -64,6 +64,35 @@ export function portrait(id: number, token?: string, variant = false) {
 }
 import { grades, tones, type Wallet } from "./soul";
 export const Wardrobe = React.createContext<Wallet | undefined>(undefined);
+export function Filigree() {
+  return (
+    <svg
+      className="rk-filigree"
+      aria-hidden="true"
+      viewBox="0 0 200 280"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+    >
+      {[
+        "",
+        "translate(200 0) scale(-1 1)",
+        "translate(0 280) scale(1 -1)",
+        "translate(200 280) scale(-1 -1)",
+      ].map((t) => (
+        <g key={t} transform={t}>
+          <path d="M6 140V52L10 47V27L27 10H48L53 6H100 M10 140V87L6 78 M10 56V79L15 68Z M20 8L8 20V13L13 8Z M57 10H86L92 6M61 11L70 15L79 11" />
+          <path
+            d="M6 89L10 96L6 103L2 96ZM90 6L100 2L110 6L100 10Z"
+            fill="currentColor"
+          />
+          <path d="M12 126V107L9 103M12 139L6 128L2 139" strokeWidth=".6" />
+        </g>
+      ))}
+    </svg>
+  );
+}
 export function Face({
   edition,
   id,
@@ -88,8 +117,16 @@ export function Face({
   const c = cards[id],
     ref = useRef<HTMLDivElement>(null);
 
+  const press = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const tilt = (e: React.PointerEvent) => {
-    if (!large) return;
+    if (
+      press.current &&
+      e.buttons &&
+      Math.hypot(press.current.x - e.clientX, press.current.y - e.clientY) > 7
+    )
+      press.current.dragged = true;
+    if (!large || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
     const box = e.currentTarget.getBoundingClientRect(),
       x = (e.clientX - box.left) / box.width,
       y = (e.clientY - box.top) / box.height;
@@ -101,10 +138,22 @@ export function Face({
       (0.5 - y) * 24 +
       "deg)";
     el.style.setProperty("--light", x * 100 + "%");
+    el.style.setProperty("--gx", x * 100 + "%");
+    el.style.setProperty("--gy", y * 100 + "%");
+    el.dataset.lit = "true";
   };
+  function reset() {
+    const el = ref.current;
+    if (!el) return;
+    el.style.transform = "";
+    for (const prop of ["--light", "--gx", "--gy"])
+      el.style.removeProperty(prop);
+    delete el.dataset.lit;
+  }
   return (
     <div
       ref={ref}
+      data-etched={hero >= 0}
       data-edition={grade}
       data-rare={grade >= 4}
       data-divine={grade >= 6}
@@ -120,10 +169,23 @@ export function Face({
         (mastery >= 5 ? " foil" : "")
       }
       style={{ "--hue": tones[grade] || colours[c.f] } as React.CSSProperties}
-      onPointerMove={tilt}
-      onPointerLeave={() => {
-        if (ref.current) ref.current.style.transform = "";
+      onPointerDown={(e) => {
+        if (large && e.isPrimary) {
+          press.current = { x: e.clientX, y: e.clientY, dragged: false };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
       }}
+      onClickCapture={(e) => {
+        if (large && press.current?.dragged && e.detail) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        press.current = null;
+      }}
+      onPointerMove={tilt}
+      onPointerLeave={reset}
+      onPointerCancel={reset}
+      onPointerUp={reset}
     >
       {hero >= 0 ? (
         <KeeperArt i={hero} asc={awakenedArt(outfit, hero)} />
@@ -151,6 +213,12 @@ export function Face({
         </>
       )}
       <div className="rk-sheen" />
+      {(large || hero >= 0 || c.f === 5) && <Filigree />}
+      {large && (
+        <span className="rk-index">
+          {String(id + 1).padStart(3, "0")} / 155
+        </span>
+      )}
       <span className="rk-cost">{c.cost}</span>
       <span className="rk-power">{c.power}</span>
       <div className="rk-label">
@@ -236,18 +304,17 @@ export function chime(on: boolean, event = "tap") {
   } catch {}
 }
 export function KeeperArt({ i, asc = false }: { i: number; asc?: boolean }) {
+  const [id, name] = legends[i];
   return (
     <span
-      className="kc-crop"
+      className={"kc-crop" + (asc ? " engraved" : "")}
       role="img"
-      aria-label={legends[i][1] + (asc ? " awakened" : "")}
+      aria-label={name + (asc ? " · Crown edition" : " · First edition")}
     >
       <span
         style={{
           backgroundImage:
-            "url(" + asset(asc ? "ascended.webp" : "bound.webp") + ")",
-          backgroundPosition:
-            ((i % 4) * 100) / 3 + "% " + Math.floor(i / 4) * 50 + "%",
+            "url(" + art(asc ? legends[i][9] : cards[id].art) + ")",
         }}
       />
     </span>
