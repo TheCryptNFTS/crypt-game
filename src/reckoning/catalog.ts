@@ -19,12 +19,46 @@ export const leaders = [
 export const passives = [
   "+1 in each Crypt you fill with at least 3 cards.",
   "+1 in each Crypt with two different costs.",
-  "+1 in each Crypt you entered by round 2.",
+  "+1 where you hold a card played by round 2.",
   "+1 in each Crypt with an enemy and an ally.",
   "+1 in each Crypt with a card costing 4 or more.",
   "Your resurrected card gains +2.",
 ];
 export const effects = {
+  martyr: "Haunt · When buried or consumed, leave 2 power at this Crypt.",
+  link: "Soulbound · +2 here and +1 next door on the right when both sides of the link are occupied by your cards.",
+  harvest: "Harvest · +2 per ally sacrificed this duel.",
+  prophet: "Prophecy · Gain 3 if your rival plays here this round.",
+  banish:
+    "Banish · Exile the most recent enemy sacrifice. Gain 3 if successful.",
+  curse: "Corruption · Each enemy played here in a later round loses 1 power.",
+  bind: "Possession · The strongest new enemy here loses 2 this round.",
+  evolve: "Ascension · Gain 4 once two allies join you here in later rounds.",
+  hoard: "Hoard · +1 per unspent energy from earlier rounds, up to 3.",
+  gild: "Mint · Gain 1 treasury for Hoard. Gain 2 power if you already had 2 treasury.",
+  temper: "Temper · Give the weakest older ally here +2 permanently.",
+  migrate:
+    "Flight · Move to the next Crypt right at the final reveal if there is room. Gain 3 if moved.",
+  ruin: "Ruin · Your opponent loses up to 3 location bonus here.",
+  vigil:
+    "Vigil · +3 if you occupy both outer Crypts with at least one card each.",
+  raise:
+    "Unearth · Revive your most recently sacrificed ally here at 2 base power if space permits.",
+  anubis:
+    "Weigh the Dead · Return your last sacrificed ally one Crypt right at half base power, rounded up. Needs space.",
+  hades: "Underworld · +3 for every sacrifice by either side this duel.",
+  vishnu:
+    "Restoration · Undo the newest enemy play here with cost 3 or less this round. Return it to hand.",
+  loki: "Trickster · Swap the oldest earlier ally here with the oldest one to the right. Both gain 2.",
+  aphrodite:
+    "Charm · The strongest enemy here loses up to 4 power until the next round.",
+  zeus: "Storm · Strike the strongest enemy in each Crypt for 2 permanent power.",
+  poseidon:
+    "Undertow · Rotate your board one Crypt right. A reserved grave blocks an overfull rotation.",
+  odin: "Runes · Repeat the last allied Temper, Mint, Flight, Drift, Prophecy or Sacrifice here.",
+  thor: "Thunder · Gain 3 for each Crypt where you overturn a deficit on reveal.",
+  anunnaki:
+    "First Sky · Transform this location. Each side gains its strongest card’s base power here.",
   wall: "Fortify · +2 with at least two allies here.",
   forge: "Forge · +2 beside a more expensive ally.",
   raid: "Raid · +2 if played by round 4.",
@@ -75,93 +109,34 @@ const names = [
   "Woodkeeper|Sapling|Arbiter|Verdance|Wildfire|Heartwood|Briar|Vanguard|Thorns|Barkskin|Groveborn|The Root|Rootwatch|Aegis|Greenward|Fang|Leafguard|Oathkeeper|Huntsman|Vigilant|Oathbound|Canopy|Gardener|Withered|Scar|Old Grove|Ledger|Jester|Hokusai",
   "Unblinking|Judgement|Judicator|Veil|Second Sight|The Eye|Spectre|Eclipsed|Nightfall|Whisper|Eternal Vigil|Forgotten|Silencer|Gloom|Lost Page|Reflection|Midnight|Mirror Guard|Twilight|Broken Glass|The Judged|The Witness|Archivist|Vaultkeeper|Fate|The Dream|Truth|Tattered|Stillness",
   "Herald|Sunblade|Starfire|Scion|First Light|Sunder|Radiant|Decree|Gold Tide|Skybreaker|Sundown|Reaver|Razor|The Heir|The Deep|Scorpion|Hourglass|Duskbound|Eclipse|Doomsayer|Ash Crown|Tyrant|Wyrmcaller|Sun King|Solaris|Infernal|Stormborn|Tempest|Daybreak",
-  "Anubis|Hades|Vishnu|Loki|Aphrodite|Zeus|Poseidon|Odin",
+  "Anubis|Hades|Vishnu|Loki|Aphrodite|Zeus|Poseidon|Odin|Thor|Anunnaki",
 ];
 const costs = [
   1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 1, 2, 3, 4,
   5, 6, 3,
 ];
-const shared: Effect[] = [
-  "lead",
-  "gate",
-  "watch",
-  "kin",
-  "rise",
-  "swarm",
-  "sun",
-  "signal",
-  "haunt",
-  "hunt",
-  "dusk",
-  "late",
-  "lone",
-  "quiet",
-  "twin",
-  "tide",
-  "sacrifice",
-  "mute",
-  "eclipse",
-  "mirror",
-  "wake",
-  "oath",
-  "tithe",
-  "echo",
-  "drift",
-  "wall",
-  "forge",
-  "crown",
-  "drift",
-];
-const identity: Effect[] = ["wall", "forge", "raid", "echo", "crown", "ascend"];
-const divine: Effect[] = [
-  "sacrifice",
-  "ascend",
-  "wake",
-  "mute",
-  "signal",
-  "late",
-  "drift",
-  "hunt",
-];
-const signature: Record<number, Effect> = {
-  52: "sacrifice",
-  100: "drift",
-  118: "wake",
-  161: "mute",
-  162: "eclipse",
-};
-export const cards: Card[] = names.flatMap((ns, f) =>
-  ns.split("|").map((name, i) => {
-    const art = f * 36 + i,
-      id = f * 29 + i;
-    const cost = f === 5 ? [4, 3, 5, 3, 2, 6, 4, 5][i] : costs[i];
-    const effect =
-      signature[art] ??
-      (f === 5
-        ? divine[i]
-        : [1, 3, 7, 9, 21].includes(i)
-          ? identity[f]
-          : shared[i]);
-    const power =
-      effect === "eclipse"
-        ? cost + 1
-        : Math.max(
-            1,
-            cost * 2 -
-              1 +
-              (f === 2 && i === 7 ? 1 : 0) +
-              (["mute", "wake", "quiet", "tithe", "ascend"].includes(effect)
-                ? 1
-                : ["late", "hunt", "sacrifice"].includes(effect)
-                  ? -1
-                  : 0),
-          );
+// Within each line, order follows the original token list. Each entry is a
+// rule and its printed power. Printed cost stays stable for saved decks.
+const designs = [
+  "lead1 martyr1 watch3 wall3 rise3 swarm5 sun4 link3 haunt7 evolve7 dusk9 late10 lone1 quiet4 twin4 tide6 sacrifice4 mute8 eclipse6 mirror10 wake10 oath12 tithe1 echo4 drift6 wall8 ruin10 crown11 temper4",
+  "forge1 kin1 temper3 prophet2 twin2 forge5 temper6 kin5 twin7 drift6 forge9 swarm11 martyr2 echo2 link2 raise4 evolve5 hunt6 temper7 mute9 mirror8 lead11 watch1 drift3 gate5 kin7 raise8 haunt11 hoard5",
+  "raid1 gate1 sacrifice3 lead3 kin3 raid5 sacrifice5 rise5 hunt7 harvest7 raid9 sacrifice10 swarm1 haunt3 martyr3 harvest6 drift4 migrate7 dusk7 raise9 harvest9 raid11 prophet1 raid3 raise5 sacrifice7 late9 hunt10 banish5",
+  "quiet1 echo1 bind3 echo3 prophet3 echo5 mirror5 mute6 curse7 echo8 tithe9 eclipse7 gate2 watch2 mute3 bind5 curse5 prophet7 banish7 echo9 ruin9 mute11 bind1 lone3 tithe5 mirror7 oath9 bind11 vigil5",
+  "gild1 link1 crown3 hoard2 gild3 crown5 gild5 signal4 crown6 hoard6 gild9 crown10 tithe2 sun2 forge2 quiet5 link5 gild6 hoard5 crown9 signal8 gild10 rise1 migrate2 oath5 signal7 hoard8 hoard10 wake5",
+  "anubis7 hades5 vishnu7 loki4 aphrodite2 zeus8 poseidon7 odin8 thor7 anunnaki6",
+].map((line) => line.split(" "));
+export const cards: Card[] = names.flatMap((line, f) =>
+  line.split("|").map((name, i) => {
+    const spec = designs[f][i],
+      effect = spec.replace(/\d+$/, "") as Effect;
+    if (!effects[effect]) throw Error("Unknown rule for " + name);
+    const cost = f === 5 ? [4, 3, 5, 3, 2, 6, 4, 5, 4, 5][i] : costs[i];
     return {
-      id,
-      art,
+      id: f * 29 + i,
+      art: f * 36 + i,
       name,
       cost,
-      power,
+      power: Number(spec.slice(effect.length)),
       effect,
       f,
       rarity:
@@ -177,6 +152,31 @@ export const cards: Card[] = names.flatMap((ns, f) =>
     };
   }),
 );
+export const schools = [
+  ["The Bastion", "Last Watch", "Martyr’s Gate"],
+  ["The Forge", "Steel Choir", "Salvage"],
+  ["Blood Pact", "Raiding Party", "Wild Hunt"],
+  ["False Dawn", "Dark Mirror", "Veilkeepers"],
+  ["King’s Ransom", "Sun Court", "Trade Winds"],
+  ["Underworld", "Allfather", "First Sky"],
+];
+export function archetype(f: number, index: number) {
+  if (f === 5) {
+    const base = [2, 1, 4][index],
+      divine = [
+        [145, 146, 149, 151],
+        [152, 150, 153, 147],
+        [154, 148, 149, 153],
+      ][index];
+    return divine.concat([0, 1, 2, 4, 5, 6, 7, 9].map((i) => base * 29 + i));
+  }
+  const kits = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    [0, 12, 13, 14, 3, 15, 16, 17, 8, 19, 20, 21],
+    [1, 22, 23, 2, 4, 24, 28, 7, 25, 9, 26, 27],
+  ];
+  return kits[index].map((i) => f * 29 + i);
+}
 export const deckFor = (f: number) =>
   Array.from({ length: 12 }, (_, i) => 29 * f + i);
 export function validDeck(d: number[]) {
@@ -226,6 +226,7 @@ export const places = [
   ["Shadow Market", "+3 if both sides have a matching cost here."],
   ["Dust Library", "+1 per two-cost or three-cost ally here."],
   ["Silent Crypt", "No modifier. Every point counts."],
+  ["First Sky", "Add the base power of your strongest card here."],
 ];
 export function random(seed: number) {
   return () => {

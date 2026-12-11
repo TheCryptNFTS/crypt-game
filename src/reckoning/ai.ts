@@ -86,3 +86,156 @@ export function planAI(d: Duel, side = 1, style = 1): Plan {
   }
   return p;
 }
+
+// Roll out candidate plans against independently sampled rival hands. The bot
+// receives the public board and its own hand, never a rival plan or draw pile.
+import { outcome, resolve, preview } from "./engine";
+import { shuffle } from "./catalog";
+export const personalities = [
+  "Butcher",
+  "Architect",
+  "Oracle",
+  "Collector",
+  "Deceiver",
+  "Immortal",
+  "Sovereign",
+];
+export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
+  const me = d.sides[side],
+    foe = d.sides[1 - side],
+    round = d.round;
+  const seed = (d.seed ^ Math.imul(round + 43 * side, 572311)) >>> 0,
+    rng = random(seed);
+  const publicSide = { ...foe, hand: [], deck: [], grave: undefined };
+  const state: Duel = {
+    ...d,
+    sites: d.sites.map((v, l) => (l < round ? v : 29)),
+    sides: [{ ...me, deck: [] }, publicSide],
+  };
+  const option = planAI(state, 0, Math.min(2, level));
+  const pledge = d.variant && me.pledge === undefined && round === 3;
+  function swear(p: Plan) {
+    if (pledge) {
+      const places = scores({
+        ...state,
+        sides: [preview(me, round, p), publicSide],
+      });
+      p.pledge = lanes
+        .slice()
+        .sort(
+          (a, b) => places[0][b] - places[1][b] - places[0][a] + places[1][a],
+        )[0];
+    }
+    return p;
+  }
+  if (level === 0) return swear(option);
+  const allowed = new Set([
+    foe.leader,
+    ...foe.lanes.flat().map((u) => cards[u.id].f),
+  ]);
+  const unseen = cards
+    .filter(
+      (c) => allowed.has(c.f) && !foe.lanes.flat().some((u) => u.id === c.id),
+    )
+    .map((c) => c.id);
+  const reserve = cards
+    .filter(
+      (c) =>
+        c.f === me.leader &&
+        !me.hand.includes(c.id) &&
+        !me.lanes.flat().some((u) => u.id === c.id),
+    )
+    .map((c) => c.id);
+  const samples = Array.from({ length: level > 1 ? 6 : 3 }, (_, idx) => {
+    const pool = shuffle(unseen, rng);
+    const their = {
+      ...publicSide,
+      hand: pool.slice(0, 4),
+      deck: pool.slice(4, 5),
+    };
+    if (foe.used) {
+      const options = lanes.filter((l) => room(their, l));
+      if (options.length && pool.length > 5)
+        Object.assign(their, {
+          grave: {
+            from: 0,
+            to: options[Math.floor(rng() * options.length)],
+            unit: { id: pool[5], t: 1 },
+          },
+        });
+    }
+    const sample = {
+      ...state,
+      seed: seed + idx,
+      sides: [{ ...me, deck: shuffle(reserve, rng).slice(0, 1) }, their],
+    };
+    return { sample, rival: planAI(sample, 1, idx % 3) };
+  });
+  const set = new Map<string, Plan>();
+  function consider(p: Plan) {
+    set.set(JSON.stringify(p), p);
+  }
+  consider(option);
+  for (let k = 0; k < (level > 1 ? 26 : 12); k++)
+    consider(planAI({ ...state, seed: seed + 37 * k }, 0, k % 3));
+  for (const id of me.hand)
+    if (cards[id].cost <= round)
+      for (const l of lanes) if (room(me, l)) consider({ plays: [[id, l]] });
+  if (!me.used && round >= 2 && round <= 5) {
+    for (const [l, a] of me.lanes.entries())
+      for (const u of a)
+        for (const to of lanes)
+          if (l !== to && room(me, to)) {
+            const p: Plan = { plays: option.plays, bury: [u.id, to] };
+            try {
+              preview(me, round, p);
+              consider(p);
+            } catch {}
+          }
+  }
+  let best = -Infinity,
+    winner = option;
+  for (const move of set.values()) {
+    const p = swear(move);
+    let value = 0;
+    for (const { sample, rival } of samples) {
+      let next = resolve(sample, [p, rival], false);
+      function evaluate(g: Duel) {
+        const m = scores(g),
+          gap = m[0].map((n, l) => n - m[1][l]);
+        return (
+          gap.reduce((n, x) => n + Math.tanh(x / 6) * 6 + x * 0.24, 0) +
+          (g.over ? outcome(m) * 24 : 0)
+        );
+      }
+      let v = evaluate(next);
+      if (level >= 2 && !next.over) {
+        next = resolve(next, [planAI(next, 0, 2), planAI(next, 1, 1)], false);
+        v = v * 0.42 + 0.77 * evaluate(next);
+      }
+      value += v;
+    }
+    const spent = p.plays.reduce((a, [id]) => a + cards[id].cost, 0);
+    value /= samples.length;
+    value += spent * (persona === 0 ? 1.5 : persona === 3 ? -0.18 : 0.5);
+    if (p.bury)
+      value +=
+        persona === 5 || persona === 4
+          ? 5
+          : level === 2 && round < 5
+            ? -1.2
+            : 2;
+    for (const [id, l] of p.plays) {
+      if (side === 1 && id === d.boss) value += 100;
+      if (persona === 1) value += me.lanes[l].length * 0.7;
+      if (persona === 2) value += foe.lanes[l].length * 0.6;
+      if (persona === 4 && cards[id].effect === "prophet") value += 3;
+    }
+    if (level === 1) value += rng() * 3.8;
+    if (value > best) {
+      winner = p;
+      best = value;
+    }
+  }
+  return winner;
+}

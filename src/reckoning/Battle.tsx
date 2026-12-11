@@ -1,3 +1,6 @@
+import { frame, highlights, puzzles, type Frame } from "./expedition";
+import { Reveal, Atmosphere, announce } from "./Theatre";
+import { think } from "./ai";
 import React, { useState, useRef, useEffect } from "react";
 import { cards, colours, places, leaders, passives, factions } from "./catalog";
 import {
@@ -78,16 +81,38 @@ export function Rules() {
         slot stays reserved. Your rival sees the burial but never the
         destination.
       </p>
+      <h3>Oaths and death</h3>
+      <p>
+        In ranked, Crown Cup and The Reckoning, swear an oath in rounds 2–4. Win
+        that Crypt before oath bonuses to gain 2 power at each other occupied
+        Crypt. Miss it and lose 1 there. Both vows are revealed after lock.
+      </p>
+      <p>
+        Sacrifice consumes an older ally. Banish removes a soul before
+        resurrection. A Martyr leaves 2 power behind. The treasury stores
+        unspent energy for Hoard cards.
+      </p>
       <h3>Reveal order</h3>
       <p>
-        Silence resolves first. Then cards resolve in the order you placed them.
-        Moved cards keep bonuses. Resurrection happens last and does not repeat
-        reveal abilities.
+        Silence and rewinds resolve first, then allied triggers in play order,
+        attacks and movement. Moved cards keep bonuses. Resurrection happens
+        last and does not repeat reveal abilities.
       </p>
     </div>
   );
 }
-export type Match = { d: Duel; mode: string; played: number[]; code?: string };
+export type Match = {
+  d: Duel;
+  mode: string;
+  played: number[];
+  code?: string;
+  frames?: Frame[];
+  gain?: number;
+  run?: boolean;
+  persona?: number;
+  custom?: number[];
+  n?: number;
+};
 export function Battle({
   match,
   profile,
@@ -138,8 +163,12 @@ export function Battle({
     prev.current === d.history.length && !roomData?.forfeit
       ? stagedPlan
       : empty();
-  const staged = preview(me, r, plan),
-    board = [staged, { ...foe, grave: undefined }],
+  const finalBoard = d.over || roomData?.forfeit;
+  const staged = finalBoard ? me : preview(me, r, plan),
+    board = [
+      staged,
+      { ...(finalBoard ? foe : preview(foe, r, empty())), grave: undefined },
+    ],
     left = energy(r, plan);
   const m = scores({ ...d, sides: board }),
     result = roomData?.forfeit
@@ -159,8 +188,29 @@ export function Battle({
     setWait(false);
     say("");
     show("");
+    if (profile.sound && profile.voice)
+      announce(
+        d.over
+          ? result > 0
+            ? "The Crypt is yours."
+            : "The dead remember."
+          : d.round === 6
+            ? "The Reckoning approaches."
+            : d.flash?.some((id) => cards[id].f === 5)
+              ? "A god awakens."
+              : "",
+      );
     chime(profile.sound, d.over ? (result > 0 ? "win" : "lose") : "lock");
-    const id = setTimeout(() => animate(false), d.over ? 1500 : 680);
+    const id = setTimeout(
+      () => animate(false),
+      profile.fast
+        ? 180
+        : d.over
+          ? 2050
+          : d.flash?.some((id) => cards[id].f === 5)
+            ? 1570
+            : 740,
+    );
     return () => clearTimeout(id);
   }, [d.history.length]);
   function reset() {
@@ -236,7 +286,23 @@ export function Battle({
     }
     const plans = local
       ? [first.current, plan]
-      : [plan, planAI(d, 1, mode === "Daily Trial" ? 1 : profile.level)];
+      : [
+          plan,
+          mode === "Puzzles"
+            ? empty()
+            : think(
+                d,
+                1,
+                mode === "Daily Trial"
+                  ? 1
+                  : match.run
+                    ? Math.min(2, Math.floor((profile.run?.floor || 0) / 2))
+                    : mode === "God raid"
+                      ? 2
+                      : profile.level,
+                mode === "Daily Trial" ? 6 : (match.persona ?? profile.persona),
+              ),
+        ];
     const next = resolve(d, plans);
     reset();
     setTurn(0);
@@ -244,6 +310,7 @@ export function Battle({
     commit({
       ...match,
       d: next,
+      frames: [...(match.frames ?? []), frame(next)],
       played: [...match.played, ...plans[0].plays.map((x) => x[0])],
     });
   }
@@ -275,6 +342,14 @@ export function Battle({
     if (left === 0) return "Ready to reveal. Undo to change your plan.";
     if (!staged.hand.some((i) => cards[i].cost <= left))
       return "No affordable card. Lock in to continue.";
+    if (mode === "Puzzles") return puzzles[match.n ?? 0][1];
+    if (d.boss !== undefined && r === 1)
+      return (
+        cards[d.boss].name +
+        " has +3 in Crypt " +
+        (((d.boss - 145) % 3) + 1) +
+        "."
+      );
     if (r === 1)
       return "Win two Crypts. Tap a glowing card, then its destination.";
     if (r === 3 && !profile.tutorial)
@@ -416,6 +491,35 @@ export function Battle({
               <Icon name="help" />
             </button>
           </div>
+          {d.variant && (
+            <div className="vow">
+              <small>
+                {foe.pledge === undefined
+                  ? "Rival undecided"
+                  : "Rival · " + (foe.pledge + 1)}
+              </small>
+              {staged.pledge !== undefined ? (
+                "Your oath · " + (staged.pledge + 1)
+              ) : r < 2 ? (
+                "Oaths unlock in round 2"
+              ) : r > 4 ? (
+                "Oaths closed"
+              ) : (
+                <>
+                  Swear{" "}
+                  {lanes.map((l) => (
+                    <button
+                      key={l}
+                      disabled={!!lock}
+                      onClick={() => setPlan({ ...plan, pledge: l })}
+                    >
+                      {l + 1}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
           <div className="rk-board">
             {lanes.map((l) => {
               const active = l < r,
@@ -443,6 +547,7 @@ export function Battle({
                       return (
                         <button
                           key={u.id}
+                          data-flare={!i && profile.mastery[u.id] >= 30}
                           aria-label={(i ? "Rival " : "Your ") + c.name}
                           className={
                             "rk-unit " +
@@ -522,12 +627,20 @@ export function Battle({
                             "gold-sovereignty-district.jpg",
                             "the-crypt-entrance.jpg",
                             "battlefield-stable.jpg",
-                          ][l],
+                            "battlefield-collapsed.jpg",
+                            "battlefield-corrupted.jpg",
+                          ][active ? site % 5 : 2],
                         ) +
                         ")",
                     } as React.CSSProperties
                   }
                 >
+                  <Atmosphere
+                    site={active ? site : -1}
+                    index={l}
+                    fast={profile.fast}
+                    lead={Math.sign(m[0][l] - m[1][l])}
+                  />
                   {panel(1)}
                   <button
                     className="rk-site"
@@ -536,9 +649,11 @@ export function Battle({
                       show("lane" + l);
                     }}
                   >
-                    <b className="enemy">{m[1][l]}</b>
+                    <b key={"them" + m[1][l]} className="enemy">
+                      {m[1][l]}
+                    </b>
                     <span>{title}</span>
-                    <b>{m[0][l]}</b>
+                    <b key={"me" + m[0][l]}>{m[0][l]}</b>
                   </button>
                   {panel(0)}
                   {target && (
@@ -557,6 +672,7 @@ export function Battle({
               );
             })}
           </div>
+          {motion && !profile.fast && <Reveal d={d} sound={profile.sound} />}
           <div className="rk-controls">
             <button className="rk-player" onClick={() => show("command")}>
               <img src={art(me.leader * 36 + 3)} alt="" />
@@ -645,6 +761,15 @@ export function Battle({
                   {i ? "Rival" : "You"} · {leaders[s.leader]}
                 </h3>
                 <p>{passives[s.leader]}</p>
+                <small>
+                  Treasury · {s.treasury || 0}　 Sacrifices · {s.deaths || 0}
+                </small>
+                {s.souls?.length ? (
+                  <p>
+                    Waiting to return ·{" "}
+                    {s.souls.map((u) => cards[u.id].name).join(", ")}
+                  </p>
+                ) : null}
               </section>
             ))}
           {dialog === "history" &&
@@ -655,7 +780,10 @@ export function Battle({
             ))}
           {dialog === "pass" && (
             <>
-              <p>You still have an affordable card. Unused energy expires.</p>
+              <p>
+                You still have an affordable card. Unspent energy adds to your
+                treasury.
+              </p>
               <button className="rk-gold" onClick={end}>
                 Pass anyway
               </button>
@@ -666,7 +794,9 @@ export function Battle({
               <p>
                 {online
                   ? "Leaving concedes the duel."
-                  : "This game will end without rewards."}
+                  : match.run
+                    ? "Leaving costs a life. No rewards will be granted."
+                    : "This game will end without rewards."}
               </p>
               <button className="rk-gold" onClick={leave}>
                 Leave duel
@@ -729,7 +859,7 @@ export function Battle({
                     ))}
                     <small>
                       Commander {n.leader} · Location {n.area} · Support{" "}
-                      {n.support}
+                      {n.support} · Spirits {n.echoes}
                     </small>
                   </section>
                 );
@@ -777,7 +907,8 @@ export function Battle({
           }}
         >
           <small>
-            {mode} · {roomData?.forfeit ? "Conceded" : "Final verdict"}
+            {mode} {roomData?.rival && "· " + roomData.rival} ·{" "}
+            {roomData?.forfeit ? "Conceded" : "Final verdict"}
           </small>
           <h2>
             {local
@@ -793,6 +924,7 @@ export function Battle({
           <h3>
             {scoreline} Crypts · {sum(m[0])} – {sum(m[1])} power
           </h3>
+          <Aftermath match={match} />
           {lanes.map((l) => (
             <button
               className="rk-recap"
@@ -808,7 +940,7 @@ export function Battle({
           <p>
             {!local &&
               !roomData?.forfeit &&
-              "+" + (result > 0 ? 60 : 30) + " match XP"}
+              "+" + (match.gain ?? (result > 0 ? 60 : 30)) + " match XP"}
             {roomData?.delta != null
               ? " · Rating " +
                 roomData.rating +
@@ -819,7 +951,13 @@ export function Battle({
               : ""}
           </p>
           <button className="rk-gold" onClick={online ? leave : replay}>
-            {online ? "Back to lobby" : "Play again"}
+            {online
+              ? "Back to lobby"
+              : match.run
+                ? profile.run
+                  ? "Continue run"
+                  : "Choose a mode"
+                : "Play again"}
           </button>
           <button className="rk-line" onClick={() => show("history")}>
             Review the duel
@@ -856,4 +994,33 @@ export function Battle({
       )}
     </div>
   );
+}
+
+function Aftermath({ match }: { match: Match }) {
+  const { d, frames = [] } = match;
+  if (!d.over) return null;
+  const { round, swing } = highlights(frames);
+  const best = lanes
+    .flatMap((l) =>
+      breakdown(d.sides[0], d.sides[1], l, d.sites[l]).units.map((n, i) => ({
+        n,
+        id: d.sides[0].lanes[l][i].id,
+      })),
+    )
+    .sort((a, b) => b.n - a.n)[0];
+  return best ? (
+    <div className="laurel">
+      <img alt="" src={art(cards[best.id].art)} />
+      <span>
+        <b>
+          {cards[best.id].name} · {best.n} power
+        </b>
+        <small>
+          Biggest swing · R{d.round - frames.length + round} ·{" "}
+          {swing > 0 ? "+" : ""}
+          {swing}
+        </small>
+      </span>
+    </div>
+  ) : null;
 }

@@ -1,3 +1,19 @@
+import { League, Backup } from "./League";
+import { Adventures, DeckTools, Records, Cabinet, titleOf } from "./Adventure";
+import {
+  expedition,
+  puzzle,
+  route,
+  nextFloor,
+  switchBoss,
+  frame,
+  type Frame,
+} from "./expedition";
+import { outcome, scores } from "./engine";
+import { archetype } from "./catalog";
+import { personalities } from "./ai";
+import { Relic, Ambience } from "./Theatre";
+
 import React, { useState, useEffect, useRef } from "react";
 import { Portraits } from "./Portraits";
 import { Battle, Modal, Rules, type Match } from "./Battle";
@@ -30,6 +46,7 @@ import {
   type Profile,
 } from "./progress";
 import "./reckoning.css";
+import "./descent.css";
 const tabs = ["Play", "Collection", "Decks", "Rewards", "Profile"];
 const frames = ["Gold", "Frost", "Ember", "Amethyst"];
 const missions = [
@@ -141,9 +158,76 @@ export default function Reckoning() {
     setError("");
     chime(p.sound, "lock");
   }
+  function launch(mode: string, n = 0, custom?: number[]) {
+    const seed = Math.floor(Math.random() * 2 ** 32),
+      run = p.run?.kind === mode ? p.run : undefined;
+    const d = run
+      ? expedition(run, n)
+      : mode === "Puzzles"
+        ? puzzle(n)
+        : start(
+            seed,
+            custom ?? deck,
+            archetype(mode === "God raid" ? 5 : (seed + 1) % 5, n % 3),
+          );
+    if (mode === "God raid") switchBoss(d, n);
+    if (mode === "The Reckoning") d.variant = true;
+    setGame({
+      d,
+      mode,
+      played: [],
+      n,
+      custom,
+      run: !!run,
+      persona: run
+        ? route(run, n).persona
+        : mode === "God raid"
+          ? n % 7
+          : p.persona,
+    });
+    bump((v) => v + 1);
+    show("");
+    setError("");
+    chime(p.sound, "lock");
+  }
+  function award(m: Match, rating?: number) {
+    const before = user.current,
+      result = outcome(scores(m.d)),
+      win = result > 0;
+    const q = reward(before, m.d, m.mode, m.played, rating);
+    q.records = [
+      {
+        time: Date.now(),
+        result,
+        mode: m.mode,
+        frames: m.frames || [frame(m.d)],
+      },
+      ...q.records,
+    ].slice(0, 10);
+    if (m.run && q.run) {
+      const run = q.run;
+      q.run = nextFloor(run, win);
+      if (win) {
+        q.depth = Math.max(q.depth, run.floor + 1);
+        if (!q.run) {
+          q.xp += 250;
+          if (run.kind === "Crown Cup") q.cups++;
+        }
+      }
+    }
+    if (win && m.mode === "Puzzles" && !q.solved.includes(m.n!)) {
+      q.solved = [...q.solved, m.n!];
+      q.xp += 80;
+    }
+    if (win && m.d.boss !== undefined && !q.bosses.includes(m.d.boss - 145)) {
+      q.bosses = [...q.bosses, m.d.boss - 145];
+      q.xp += 100;
+    }
+    m.gain = q.xp - before.xp;
+    update(q);
+  }
   function commit(m: Match) {
-    if (m.d.over && m.mode !== "Pass & play")
-      update(reward(user.current, m.d, m.mode, m.played));
+    if (m.d.over && m.mode !== "Pass & play") award(m);
     setGame(m);
   }
   function receive(data: any) {
@@ -162,24 +246,18 @@ export default function Reckoning() {
         mode: data.ranked ? "Ranked" : "Private duel",
         played,
         code: data.code,
+        frames: data.game.history.length
+          ? [...(old?.frames ?? []), frame(data.game)]
+          : [],
       };
-      if (data.game.over)
-        update(
-          reward(
-            user.current,
-            data.game,
-            m.mode,
-            played,
-            data.ranked ? data.rating : undefined,
-          ),
-        );
+      if (data.game.over) award(m, data.ranked ? data.rating : undefined);
       setGame(m);
       show("");
     }
     if (data.ranked && data.rating !== user.current.rating)
       update({ rating: data.rating });
   }
-  async function connect(action: string) {
+  async function connect(action: string, resume?: string) {
     if (busy) return;
     working(true);
     setError("");
@@ -188,9 +266,10 @@ export default function Reckoning() {
       const response = await rpc(action, {
         deck,
         leader,
-        code: code.trim().toUpperCase(),
+        code: resume ?? code.trim().toUpperCase(),
       });
       if (serial !== request.current) {
+        if (action === "state") return;
         rpc("leave", { code: response.code }).catch(() => {});
         return;
       }
@@ -245,6 +324,8 @@ export default function Reckoning() {
     }
   }
   function leave() {
+    if (match?.run && !match.d.over && p.run)
+      update({ run: nextFloor(p.run, false) });
     request.current++;
     if (net?.code) rpc("leave", { code: net.code }).catch(() => {});
     setNet(null);
@@ -279,7 +360,9 @@ export default function Reckoning() {
   }
   const list = cards.filter(
     (c) =>
-      (filter === -1 || c.f === filter) &&
+      (filter === -1 ||
+        c.f === filter ||
+        (filter === -2 && p.faves.includes(c.id))) &&
       [
         c.name,
         textOf(c.id),
@@ -308,6 +391,7 @@ export default function Reckoning() {
           onChange={(e) => filterBy(Number(e.target.value))}
         >
           <option value={-1}>All factions</option>
+          <option value={-2}>★ Favourites</option>
           {factions.map((x, i) => (
             <option value={i} key={x}>
               {x}
@@ -353,6 +437,12 @@ export default function Reckoning() {
         } as React.CSSProperties
       }
     >
+      <Ambience
+        sound={p.sound && p.music}
+        mode={match?.mode || tabs[tab]}
+        round={match?.d.round || 0}
+        f={match?.d.boss !== undefined ? 5 : leader}
+      />
       {match ? (
         <Battle
           key={version}
@@ -361,7 +451,14 @@ export default function Reckoning() {
           roomData={net}
           commit={commit}
           leave={leave}
-          replay={() => openMatch(match.mode)}
+          replay={() => {
+            if (match.run) {
+              leave();
+              show("adventures");
+            } else if (match.n != null)
+              launch(match.mode, match.n, match.custom);
+            else openMatch(match.mode);
+          }}
           submit={submit}
           toggleSound={toggleSound}
           error={err}
@@ -375,7 +472,13 @@ export default function Reckoning() {
                 alt=""
               />
               <span>
-                <b>Gravekeeper</b>
+                <b>
+                  {(p.victories[leader] || 0) >= 5
+                    ? leaders[leader]
+                    : p.ranked
+                      ? titleOf(p.rating)
+                      : "Gravekeeper"}
+                </b>
                 <small>
                   Level {level} · {p.xp} XP
                 </small>
@@ -402,6 +505,17 @@ export default function Reckoning() {
           <div className="rk-scroll" ref={scroller}>
             {tab === 0 ? (
               <div className="rk-home">
+                {!p.fast && (
+                  <video
+                    className="living"
+                    poster={asset("gold-sovereignty-district.jpg")}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    src={asset("title-hero-loop.mp4")}
+                  />
+                )}
                 <div className="rk-mist" />
                 <div className="rk-stars">
                   {Array.from({ length: 26 }, (_, i) => (
@@ -417,9 +531,15 @@ export default function Reckoning() {
                 </div>
                 <div className="rk-headline">
                   <div className="rk-kicker">
-                    Season I <span>✦</span> The Reckoning
+                    Season II <span>✦</span> Descent
                   </div>
-                  <h1>The Crypt</h1>
+                  <h1>
+                    <img
+                      className="signature"
+                      src={asset("relic/signature.png")}
+                      alt="The Crypt"
+                    />
+                  </h1>
                   <p>Three Crypts. Six rounds. One resurrection.</p>
                 </div>
                 <div className="rk-showcase">
@@ -458,6 +578,23 @@ export default function Reckoning() {
                   >
                     <Icon name="play" size={25} />
                     Play duel
+                  </button>
+                  <button
+                    className="journey"
+                    onClick={() => show("adventures")}
+                  >
+                    <Icon name="grave" />
+                    <span>
+                      {p.run
+                        ? p.run.kind + " · Floor " + (p.run.floor + 1)
+                        : "Enter the Descent"}
+                      <small>
+                        {p.run
+                          ? "Resume your run"
+                          : "Campaign · Raids · Draft · More"}
+                      </small>
+                    </span>
+                    <Icon name="next" />
                   </button>
                   <div className="rk-pair">
                     <button onClick={() => openMatch("Daily Trial")}>
@@ -498,11 +635,11 @@ export default function Reckoning() {
                 <small className="rk-kicker">
                   The Crypt ·{" "}
                   {tab === 1
-                    ? "153 playable cards"
+                    ? "155 playable cards"
                     : tab === 2
                       ? "12 cards · two factions"
                       : tab === 3
-                        ? "Season I"
+                        ? "Season II"
                         : "Your record"}
                 </small>
                 <h2>{tabs[tab]}</h2>
@@ -556,6 +693,7 @@ export default function Reckoning() {
                         </button>
                       ))}
                     </div>
+                    <DeckTools draft={draft} edit={edit} />
                     <div className="rk-save">
                       <b>{draft.length}/12</b>
                       <button onClick={() => edit([])}>Clear</button>
@@ -632,6 +770,7 @@ export default function Reckoning() {
                         </div>
                       );
                     })}
+                    <Cabinet p={p} />
                     <h3>Profile frames</h3>
                     <div className="rk-chips">
                       {frames.map((f, i) => (
@@ -671,7 +810,32 @@ export default function Reckoning() {
                         </div>
                       ))}
                     </div>
+                    <div className="rk-chips">
+                      <button onClick={() => show("records")}>
+                        Match history · {p.records.length}
+                      </button>
+                      <button onClick={() => update({ fast: !p.fast })}>
+                        {p.fast ? "Fast" : "Full"} effects
+                      </button>
+                      <button onClick={() => update({ music: !p.music })}>
+                        Music · {p.music ? "On" : "Off"}
+                      </button>
+                      <button onClick={() => update({ voice: !p.voice })}>
+                        Narrator · {p.voice ? "On" : "Off"}
+                      </button>
+                    </div>
                     <h3>Solo opponent</h3>
+                    <div className="rk-chips">
+                      {personalities.map((name, i) => (
+                        <button
+                          key={i}
+                          className={p.persona === i ? "on" : ""}
+                          onClick={() => update({ persona: i })}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
                     <div className="rk-chips">
                       {["Initiate", "Veteran", "Sovereign"].map((x, i) => (
                         <button
@@ -683,6 +847,13 @@ export default function Reckoning() {
                         </button>
                       ))}
                     </div>
+                    <Backup
+                      p={p}
+                      apply={(x) => {
+                        update(x);
+                        edit(x.decks![x.active!]);
+                      }}
+                    />
                     <h3>Most played</h3>
                     <div className="rk-grid">
                       {Object.keys(p.mastery)
@@ -726,6 +897,19 @@ export default function Reckoning() {
               </button>
             ))}
           </nav>
+          {popup === "adventures" && (
+            <Modal
+              title={p.run?.kind || "Choose a mode"}
+              close={() => show("")}
+            >
+              <Adventures p={p} update={update} launch={launch} />
+            </Modal>
+          )}
+          {popup === "records" && (
+            <Modal title="Match history" close={() => show("")}>
+              <Records items={p.records} />
+            </Modal>
+          )}
           {popup === "rules" && (
             <Modal title="How to play" close={() => show("")}>
               <Rules />
@@ -745,22 +929,19 @@ export default function Reckoning() {
           )}
           {popup === "inspect" && card >= 0 && (
             <Modal title={cards[card].name} close={() => show("")}>
-              <Face
-                large
-                id={card}
-                token={p.portraits[card]}
-                mastery={p.mastery[card]}
-                variant={p.variants[card]}
-              />
-              <p>{textOf(card)}</p>
-              <small>
-                #{pictures[cards[card].art].tokenId} ·{" "}
-                {pictures[cards[card].art].name}
-              </small>
-              <p>
-                Mastery · {p.mastery[card] || 0} duels{" "}
-                {p.mastery[card] >= 5 ? "· Foil unlocked" : "· Foil at 5"}
-              </p>
+              <Relic id={card} p={p} />
+              <button
+                className="rk-link"
+                onClick={() =>
+                  update({
+                    faves: p.faves.includes(card)
+                      ? p.faves.filter((c) => c !== card)
+                      : [...p.faves, card],
+                  })
+                }
+              >
+                {p.faves.includes(card) ? "★ Favourited" : "☆ Favourite"}
+              </button>
               {tab === 2 ? (
                 <button
                   className="rk-gold"
@@ -867,6 +1048,12 @@ export default function Reckoning() {
                         Online rounds allow two minutes. Leaving forfeits the
                         duel.
                       </p>
+                      <League
+                        rpc={rpc}
+                        busy={busy}
+                        code={code.trim().toUpperCase()}
+                        resume={(c) => connect("state", c)}
+                      />
                     </>
                   ) : (
                     <p>

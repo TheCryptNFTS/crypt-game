@@ -15,6 +15,9 @@ let ties = 0,
   overflows = 0,
   wins = 0,
   burials = 0;
+const split = Array.from({ length: 2 }, () =>
+  Array.from({ length: 5 }, () => ({ n: 0, w: 0 })),
+);
 const pool = new Set<number>();
 function build(f: number, mixed: boolean) {
   if (!mixed) return deckFor(f);
@@ -52,6 +55,14 @@ for (let i = 0; i < N; i++) {
       if (side.lanes.some((l) => l.length > 4)) overflows++;
   }
   const result = outcome(scores(s));
+  for (const [f, points] of [
+    [a, (1 + result) / 2],
+    [b, (1 - result) / 2],
+  ]) {
+    const row = split[Number(mixed)][f];
+    row.n++;
+    row.w += points;
+  }
   if (!result) ties++;
   wins += result > 0 ? 1 : 0;
   stats[a].w += (1 + result) / 2;
@@ -69,6 +80,7 @@ console.log(
       burials,
       firstWins: wins,
       ids: pool.size,
+      byPool: split.map((set) => set.map(({ n, w }) => w / n)),
       stats: stats.map(({ n, w }) => ({ n, points: w, rate: w / n })),
     },
     null,

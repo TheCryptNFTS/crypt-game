@@ -1,3 +1,5 @@
+> For the current Descent build, rules, arena and balance checks, see [DESCENT.md](DESCENT.md). The Reckoning figures below describe the previous version.
+
 # The Crypt · Reckoning
 
 Play at `/`. Classic starts at `/classic` and uses its existing save slots.

@@ -32,7 +32,7 @@ it("checks duplicate, invalid and third-faction cards", () => {
     [29, 58],
   ])
     expect(validDeck([...deck.slice(0, 10), ...pair])).toBe(false);
-  expect(new Set(cards.map((c) => c.name)).size).toBe(153);
+  expect(new Set(cards.map((c) => c.name)).size).toBe(155);
 });
 it("hides unopened sites and reserves a grave through the final round", () => {
   let d = start(111);

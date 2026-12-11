@@ -1,8 +1,23 @@
+import type { Run, RecordItem } from "./expedition";
 import { validDeck, deckFor } from "./catalog";
 import type { Duel } from "./engine";
 import { scores, sum, outcome } from "./engine";
 export const today = () => new Date().toISOString().slice(0, 10);
 export const blank = () => ({
+  run: undefined as Run | undefined,
+  records: [] as RecordItem[],
+  solved: [] as number[],
+  bosses: [] as number[],
+  victories: {} as Record<number, number>,
+  cups: 0,
+  depth: 0,
+  faves: [] as number[],
+  fast: false,
+  music: true,
+  voice: false,
+  persona: 6,
+  theme: 0,
+  cardBack: 0,
   games: 0,
   wins: 0,
   streak: 0,
@@ -75,6 +90,10 @@ export function reward(
   return {
     ...p,
     mastery,
+    victories: {
+      ...p.victories,
+      [d.sides[0].leader]: (p.victories[d.sides[0].leader] || 0) + Number(win),
+    },
     tutorial: true,
     games: p.games + 1,
     wins: p.wins + Number(win),

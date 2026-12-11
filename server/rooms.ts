@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { cards, validDeck } from "../src/reckoning/catalog";
 import {
   outcome,
@@ -22,7 +22,26 @@ type Room = {
   delta?: number[];
 };
 const hex = (n: number) => randomBytes(n).toString("hex");
+const tag = (key: string) =>
+  createHash("sha256").update(key).digest("hex").slice(0, 10).toUpperCase();
+type Standing = { wins: number; games: number; houses: number[] };
 export class Arena {
+  month = "";
+  table: Record<string, Standing> = {};
+  snapshot() {
+    return {
+      month: this.month,
+      table: this.table,
+      ratings: this.ratings,
+      rooms: [...this.rooms],
+    };
+  }
+  restore(data: ReturnType<Arena["snapshot"]>) {
+    this.month = data.month;
+    this.table = data.table;
+    this.rooms = new Map(data.rooms);
+    this.ratings = data.ratings;
+  }
   rooms = new Map<string, Room>();
   constructor(
     public ratings: Record<string, number> = {},
@@ -42,9 +61,18 @@ export class Arena {
     );
     room.delta = [diff, -diff];
     room.players.forEach((p, i) => {
+      const row = (this.table[tag(p.key)] ??= {
+        wins: 0,
+        games: 0,
+        houses: Array(6).fill(0),
+      });
+      row.games++;
+      if (result === (i === 0 ? 1 : -1)) {
+        row.wins++;
+        row.houses[p.leader]++;
+      }
       this.ratings[p.key] = (this.ratings[p.key] ?? 1000) + room.delta![i];
     });
-    this.save();
   }
   clean(now: number) {
     for (const [code, r] of this.rooms)
@@ -58,24 +86,72 @@ export class Arena {
           this.rooms.delete(code);
           continue;
         }
+        this.dirty = true;
         r.quit = r.plans[0] ? 1 : 0;
         r.until = now + 60000;
         this.settle(r);
       }
   }
   handle(x: any, now = Date.now()) {
+    const month = new Date(now).toISOString().slice(0, 7);
+    if (month !== this.month) {
+      this.month = month;
+      this.table = {};
+    }
+    const before = this.rooms.size;
+    try {
+      return this.process(x, now);
+    } finally {
+      if (
+        before !== this.rooms.size ||
+        ["plan", "create", "join", "queue", "leave"].includes(x.action) ||
+        this.dirty
+      ) {
+        this.save();
+        this.dirty = false;
+      }
+    }
+  }
+  dirty = false;
+  private process(x: any, now: number) {
     this.clean(now);
     const { action, key } = x;
     if (action === "ping") return { online: true };
     if (typeof key !== "string" || !/^[a-f0-9]{48}$/.test(key))
       throw Error("Missing player ID");
-    if (action === "rank") return { rating: this.ratings[key] ?? 1000 };
+    if (action === "rank") {
+      const resume = [...this.rooms.values()].find(
+        (r) =>
+          r.players.some((p) => p.key === key) &&
+          !r.game?.over &&
+          r.quit === undefined,
+      )?.code;
+      const houses = Array(6).fill(0);
+      const rows = Object.entries(this.table)
+        .map(([id, row]) => {
+          row.houses.forEach((v, i) => (houses[i] += v));
+          return { id, wins: row.wins, games: row.games };
+        })
+        .sort(
+          (a, b) =>
+            b.wins - a.wins || a.games - b.games || a.id.localeCompare(b.id),
+        );
+      return {
+        rating: this.ratings[key] ?? 1000,
+        id: tag(key),
+        month: this.month,
+        houses,
+        resume,
+        rows: rows.slice(0, 20),
+        friends: rows.filter(
+          (r) =>
+            Array.isArray(x.follow) && x.follow.slice(0, 50).includes(r.id),
+        ),
+      };
+    }
     let room = this.rooms.get(String(x.code));
     if (["queue", "create", "join"].includes(action)) {
-      if (
-        !validDeck(x.deck) ||
-        !x.deck.some((id: number) => cards[id].f === x.leader)
-      )
+      if (!validDeck(x.deck) || cards[x.deck[0]].f !== x.leader)
         throw Error("Check deck");
       const player = {
         key,
@@ -90,8 +166,19 @@ export class Arena {
       );
       if (open) room = open;
       else {
-        if (action === "queue")
-          room = [...this.rooms.values()].find((r) => r.ranked && !r.game);
+        if (action === "queue") {
+          const gap = (r: Room) =>
+            Math.abs(
+              (this.ratings[key] ?? 1000) -
+                (this.ratings[r.players[0].key] ?? 1000),
+            );
+          room = [...this.rooms.values()]
+            .filter(
+              (r) =>
+                r.ranked && !r.game && (r.until - now < 85000 || gap(r) <= 200),
+            )
+            .sort((a, b) => gap(a) - gap(b))[0];
+        }
         if (action === "create" || (action === "queue" && !room)) {
           if (this.rooms.size >= 500) throw Error("Lobby full");
           let code = hex(4).toUpperCase();
@@ -116,12 +203,32 @@ export class Arena {
             first.leader,
             player.leader,
           );
+          room.game.variant = room.ranked;
           room.until = now + 120000;
         }
       }
     }
     if (!room) throw Error("Room closed");
     const i = room.players.findIndex((p) => p.key === key);
+    if (action === "watch") {
+      const d = room.game;
+      if (!d || room.ranked)
+        throw Error("Enter a private duel already in progress");
+      return {
+        game: {
+          ...d,
+          seed: 0,
+          sites: d.sites.map((v, l) => (l < d.round ? v : -1)),
+          sides: d.sides.map((s) => ({
+            ...s,
+            deck: [],
+            hand: [],
+            grave: undefined,
+          })),
+        },
+        ended: d.over || room.quit !== undefined,
+      };
+    }
     if (i < 0) throw Error("Room unavailable");
     const g = room.game;
     if (action === "leave") {
@@ -141,9 +248,12 @@ export class Arena {
       x.round === g.round &&
       !room.plans[i]
     ) {
+      if (x.plan?.pledge !== undefined && !g.variant)
+        throw Error("Oaths disabled");
       preview(g.sides[i], g.round, x.plan);
       room.plans[i] = {
         plays: x.plan.plays,
+        pledge: x.plan.pledge,
         ...(x.plan.bury ? { bury: x.plan.bury } : {}),
       };
       if (room.plans.every(Boolean)) {
@@ -157,6 +267,7 @@ export class Arena {
     const data: any = {
       code: room.code,
       ranked: room.ranked,
+      rival: room.players[1 - i] ? tag(room.players[1 - i].key) : undefined,
       locked: !!room.plans[i],
       seconds: Math.ceil((room.until - now) / 1000),
       rating: this.ratings[key] ?? 1000,

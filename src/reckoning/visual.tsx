@@ -4,9 +4,9 @@ import assets from "../data/openseaAssetsSlim.json";
 import { cards, colours, factions, effects } from "./catalog";
 export const archive = assets.cards;
 const byToken = new Map(assets.cards.map((c) => [String(c.tokenId), c]));
-export const pictures = units.units.map((u) =>
-  byToken.get(String(u.sourceTokenId))!,
-);
+export const pictures = units.units
+  .map((u) => byToken.get(String(u.sourceTokenId))!)
+  .concat([byToken.get("6665")!, byToken.get("6666")!]);
 const embedded = (globalThis as any).cryptFiles as
   Record<string, string> | undefined;
 export const offline = !!embedded;
@@ -93,6 +93,11 @@ export function Face({
   return (
     <div
       ref={ref}
+      data-prism={mastery >= 10 && c.f === 5}
+      data-eternal={mastery >= 100}
+      data-stage={mastery >= 20}
+      data-crown={mastery >= 50}
+      data-ascend={mastery >= 75}
       className={
         "rk-face tier" +
         c.rarity +

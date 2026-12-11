@@ -14,15 +14,21 @@ const dir = "server/.data",
   file = dir + "/ratings.json";
 mkdirSync(dir, { recursive: true });
 const ratings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-const arena = new Arena(ratings, () => {
-  writeFileSync(file + ".tmp", JSON.stringify(ratings));
-  renameSync(file + ".tmp", file);
+const state = dir + "/arena.json";
+const arena: Arena = new Arena(ratings, () => {
+  writeFileSync(state + ".tmp", JSON.stringify(arena.snapshot()), {
+    mode: 0o600,
+  });
+  renameSync(state + ".tmp", state);
 });
+if (existsSync(state)) arena.restore(JSON.parse(readFileSync(state, "utf8")));
 const root = resolve("dist");
 const types: Record<string, string> = {
   ".html": "text/html",
   ".css": "text/css",
   ".js": "application/javascript",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".woff2": "font/woff2",

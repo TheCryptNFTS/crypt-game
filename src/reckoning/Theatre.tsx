@@ -1,0 +1,527 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Face, asset, art, pictures, textOf, chime } from "./visual";
+import { type Profile } from "./progress";
+import { type Duel } from "./engine";
+import { cards, colours, factions } from "./catalog";
+
+const seals = [
+  ["030", 1, "Each feather on his scale once belonged to a king."],
+  ["030", 0, "Every crown cast into the pit returns to his treasury."],
+  ["070", 1, "The last light remembers the shape of the first."],
+  ["080", 1, "He traded his shadow for a second ending."],
+  ["090", 1, "A vow made beneath her moon survives the grave."],
+  ["091", 1, "The sky keeps a ledger of unpaid debts."],
+  ["090", 0, "The tide carries the names the stones forget."],
+  ["070", 0, "Two ravens stand watch over a world that has ended."],
+  ["091", 0, "The vault opens to a single note of thunder."],
+  ["080", 0, "Before the first tomb there was only the sky."],
+] as const;
+const lore = [
+  "The walls keep a record of every siege. One name is cut deeper than the rest.",
+  "The last forge still burns below the city. The dead take turns at the bellows.",
+  "Long after the graves were sealed, the roots learned to turn the locks.",
+  "A silver mirror shows the choice you almost made.",
+  "At the final gate every soul owes a coin.",
+];
+const tiers = [
+  [0, "Bronze"],
+  [5, "Foil"],
+  [10, "Second portrait"],
+  [20, "Living border"],
+  [30, "Soul flare"],
+  [50, "Crowned"],
+  [75, "Ascended"],
+  [100, "Eternal"],
+] as const;
+export function Relic({ p, id }: { p: Profile; id: number }) {
+  const [side, flip] = useState(0),
+    [record, toggle] = useState(false);
+  const c = cards[id],
+    pic = pictures[c.art],
+    n = p.mastery[id] || 0,
+    g = seals[id - 145],
+    title = tiers.filter(([x]) => n >= x).pop()!,
+    next = tiers.find(([x]) => n < x);
+  const back = g ? asset("relic/" + g[0] + ".webp") : asset("card-back.jpg");
+  return (
+    <>
+      <button
+        aria-label="Flip collectible"
+        className="flip"
+        onClick={() => {
+          flip(1 - side);
+          chime(p.sound, "lock");
+        }}
+      >
+        <div className={"relic " + (side ? "turned" : "")}>
+          <div className="front">
+            <Face
+              large
+              id={id}
+              variant={p.variants[id]}
+              token={p.portraits[id]}
+              mastery={n}
+            />
+          </div>
+          <div
+            className="reverse"
+            style={{
+              backgroundImage:
+                "linear-gradient(#0001,transparent 55%,#030511df),url(" +
+                back +
+                ")",
+              backgroundPosition: g ? (g[1] ? "100% 50%" : "0% 50%") : "center",
+              backgroundSize: g ? "100% 100%,200% 100%" : "cover",
+            }}
+          >
+            <img alt="The Crypt" src={asset("relic/signature.png")} />
+            <b>{c.name}</b>
+            <small>
+              {factions[c.f]} · № {pic.tokenId}
+            </small>
+          </div>
+        </div>
+      </button>
+      <div className="rk-chips faces">
+        {["Front", "Reverse"].map((x, i) => (
+          <button
+            key={i}
+            className={side === i ? "on" : ""}
+            onClick={() => flip(i)}
+          >
+            {x}
+          </button>
+        ))}
+        <button onClick={() => toggle(!record)}>Record</button>
+      </div>
+      <p>{side ? g?.[2] || lore[c.f] : textOf(id)}</p>
+      <small>
+        {g && title[0] === 10 ? "Prismatic" : title[1]} · {n} duels{" "}
+        {next
+          ? " · " +
+            (g && next[0] === 10 ? "Prismatic" : next[1]) +
+            " at " +
+            next[0]
+          : " · Complete"}
+      </small>
+      {record && (
+        <section className="rk-block">
+          <b>
+            #{pic.tokenId} · {pic.name}
+          </b>
+          <p>
+            {factions[c.f]} · {c.cost} energy · {c.power} power
+          </p>
+          <p>
+            {tiers
+              .map(
+                ([x, t]) =>
+                  (n >= x ? "✓ " : "") +
+                  x +
+                  " " +
+                  (x === 10 && g ? "Prismatic" : t),
+              )
+              .join(" · ")}
+          </p>
+          <img className="original" src={art(c.art)} alt={pic.name} />
+        </section>
+      )}
+    </>
+  );
+}
+export function announce(line: string) {
+  if (!line || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(line);
+  u.lang = "en-GB";
+  u.rate = 0.87;
+  u.pitch = 0.66;
+  u.volume = 0.72;
+  speechSynthesis.speak(u);
+}
+let audio: AudioContext | undefined;
+function tone(
+  ac: AudioContext,
+  bus: AudioNode,
+  f: number,
+  t: number,
+  len: number,
+  volume: number,
+  pan: number,
+  type: OscillatorType = "sine",
+  end = f,
+) {
+  const o = ac.createOscillator(),
+    amp = ac.createGain(),
+    p = ac.createStereoPanner();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(end, t + len);
+  amp.gain.setValueAtTime(0.00001, t);
+  amp.gain.exponentialRampToValueAtTime(volume, t + Math.min(0.12, len * 0.08));
+  amp.gain.exponentialRampToValueAtTime(0.00001, t + len);
+  p.pan.value = pan;
+  o.connect(amp).connect(p).connect(bus);
+  o.start(t);
+  o.stop(t + len + 0.01);
+}
+export function Ambience({
+  sound,
+  mode,
+  round,
+  f,
+}: {
+  sound: boolean;
+  mode: string;
+  round: number;
+  f: number;
+}) {
+  const phase = round === 6 ? 3 : round > 3 ? 2 : round ? 1 : 0;
+  useEffect(() => {
+    if (!sound || !window.AudioContext) return;
+    const ac = (audio ??= new AudioContext());
+    const bus = ac.createGain();
+    bus.connect(ac.destination);
+    bus.gain.value = 0.55;
+    const unlock = () => {
+      if (ac.state === "suspended") void ac.resume();
+    };
+    document.addEventListener("pointerdown", unlock);
+    document.addEventListener("keydown", unlock);
+    const motif = [
+      [0, 7, 12, 10, 3, 7, 12, 14],
+      [0, 3, 7, 12, 15, 14, 7, 3],
+      [0, 7, 10, 7, 12, 7, 10, 3],
+      [12, 14, 15, 7, 10, 3, 7, 0],
+      [0, 7, 15, 19, 14, 10, 7, 3],
+      [0, 1, 7, 12, 13, 7, 3, 1],
+    ][f] || [0, 7];
+    const span =
+      phase === 3
+        ? 0.29
+        : phase === 2
+          ? 0.38
+          : phase
+            ? 0.47
+            : mode === "Collection"
+              ? 0.72
+              : 0.59;
+    let step = 0,
+      next = ac.currentTime + 0.05;
+    const tick = () => {
+      if (ac.state !== "running" || document.hidden) return;
+      if (next < ac.currentTime) next = ac.currentTime + 0.025;
+      while (next < ac.currentTime + 0.22) {
+        const root = 55 * 2 ** ([0, -2, -5, -7][Math.floor(step / 8) % 4] / 12);
+        if (step % 8 === 0)
+          for (const r of [1, 1.5, 2.01])
+            tone(
+              ac,
+              bus,
+              root * r,
+              next,
+              span * 11,
+              0.055,
+              r - 1.45,
+              "triangle",
+            );
+        if (step % 2 === 0 || phase > 1) {
+          const hz = 4 * root * 2 ** (motif[step % motif.length] / 12);
+          tone(ac, bus, hz, next, span * 4, 0.041, Math.sin(step * 0.64) * 0.6);
+          tone(ac, bus, hz * 2.003, next + 0.038, span * 3, 0.012, -0.55);
+        }
+        if (phase && step % (phase === 3 ? 2 : 4) === 0)
+          tone(ac, bus, 127, next, 0.43, 0.15, 0, "sine", 32);
+        next += span;
+        step++;
+      }
+    };
+    tick();
+    const job = setInterval(tick, 120);
+    return () => {
+      clearInterval(job);
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+      bus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.035);
+      setTimeout(() => bus.disconnect(), 300);
+    };
+  }, [sound, mode, phase, f]);
+  return null;
+}
+const hues = [
+  42, 15, 267, 190, 352, 23, 210, 279, 211, 109, 25, 47, 177, 46, 219, 7, 185,
+  11, 259, 339, 40, 257, 228, 276, 194, 24, 280, 174, 52, 206, 46,
+];
+const glyphs = Array.from("☥⚒♔♬♢ϟ⋈☽∞✧☀♛♒♜☾☼♖▼✝♨✥✦☷✵≈⚜⚯◇✴◌☉");
+export function Atmosphere({
+  site,
+  index,
+  fast,
+  lead,
+}: {
+  site: number;
+  index: number;
+  fast: boolean;
+  lead: number;
+}) {
+  const hue = hues[site] ?? 226;
+  return (
+    <div
+      className={"mistbank " + (fast ? "still" : "")}
+      style={
+        {
+          "--tint": "hsl(" + hue + " 93% 68%)",
+          "--claim": lead > 0 ? "#48cfea" : lead < 0 ? "#e66934" : "#d6ad63",
+        } as React.CSSProperties
+      }
+    >
+      <div className="sunseal">{site < 0 ? "✧" : glyphs[site]}</div>
+      {!fast &&
+        Array.from({ length: 14 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: ((i * 37 + index * 17) % 97) + "%",
+              animationDuration: 3 + (i % 4) + index * 0.37 + "s",
+              animationDelay: -i * 0.68 + "s",
+            }}
+          />
+        ))}
+    </div>
+  );
+}
+const spells = [
+  "Judgement",
+  "Underworld",
+  "Restoration",
+  "Trickster",
+  "Charm",
+  "Tempest",
+  "Undertow",
+  "Runes",
+  "Thunder",
+  "First Sky",
+];
+const spectrum = [
+  "#ffdb7f",
+  "#ff7338",
+  "#7eeaff",
+  "#80ffc6",
+  "#ff89b6",
+  "#b6deff",
+  "#37ceff",
+  "#aadaff",
+  "#ffd980",
+  "#b398ff",
+];
+// Draw the invocation from mathematical paths at the current viewport size.
+function invocation(
+  g: CanvasRenderingContext2D,
+  id: number,
+  w: number,
+  h: number,
+  t: number,
+) {
+  const tau = 2 * Math.PI,
+    radius = Math.min(w, h) * 0.34;
+  g.save();
+  g.translate(w / 2, h * 0.45);
+  g.strokeStyle = spectrum[id];
+  g.lineWidth = 1.75;
+  const path = (n: number, at: (u: number) => number[]) => {
+    g.beginPath();
+    for (let k = 0; k <= n; k++) {
+      const [x, y] = at(k / n);
+      g.lineTo(radius * x, radius * y);
+    }
+    g.stroke();
+  };
+  const arc = (x: number, y: number, r: number, offset = 0) =>
+    path(64, (u) => [
+      x + Math.cos(u * tau + offset) * r,
+      y + Math.sin(u * tau + offset) * r,
+    ]);
+  switch (id) {
+    case 0: {
+      const d = Math.sin(t * tau) * 0.28;
+      path(1, (u) => [2 * u - 1, (2 * u - 1) * d]);
+      path(1, (u) => [0, 2 * u - 1]);
+      for (const i of [-1, 1]) {
+        for (const j of [-1, 1])
+          path(1, (u) => [i + j * u * 0.32, d * i + u * 0.52]);
+        path(40, (u) => [
+          i + 0.32 * Math.cos(u * Math.PI),
+          0.52 + d * i + 0.23 * Math.sin(u * Math.PI),
+        ]);
+      }
+      break;
+    }
+    case 1:
+      for (let i = -5; i <= 5; i++)
+        path(42, (u) => [
+          i * 0.23 + Math.sin(tau * (u + t) + i) * u * 0.12,
+          1.65 - u * (1 + 0.65 * Math.sin(t * 5 + i) + t),
+        ]);
+      break;
+    case 2:
+      for (let i = 0; i < 8; i++)
+        arc(
+          Math.cos((i * tau) / 8 - t * 3) * 0.65,
+          Math.sin((i * tau) / 8 - t * 3) * 0.65,
+          0.56,
+        );
+      break;
+    case 3:
+      for (const sign of [-1, 1])
+        path(96, (u) => [
+          1.18 * Math.sin(u * tau + t * 5),
+          sign * 0.86 * Math.sin(2 * u * tau + 10 * t),
+        ]);
+      break;
+    case 4:
+      for (const k of [0.8, 1, 1.2])
+        path(96, (u) => [
+          k * Math.sin(u * tau) ** 3,
+          (k *
+            (-13 * Math.cos(u * tau) +
+              5 * Math.cos(2 * u * tau) +
+              2 * Math.cos(3 * u * tau) +
+              Math.cos(4 * u * tau))) /
+            16,
+        ]);
+      break;
+    case 5:
+    case 8: {
+      for (const i of [-1, 0, 1]) {
+        const jitter = Math.floor(t * 12);
+        path(20, (u) => [
+          i * (id === 5 ? u : 1 - u) * 1.25 +
+            Math.sin(u * 879 + i * 71 + jitter) * 0.12,
+          -2 + u * 3.2,
+        ]);
+      }
+      if (id === 8)
+        for (let i = 0; i < 4; i++) arc(0, 0, ((t + i * 0.25) % 1) * 1.35);
+      break;
+    }
+    case 6:
+      for (let i = -5; i <= 5; i++)
+        path(120, (u) => [
+          4 * u - 2,
+          i * 0.15 + 0.34 * Math.sin(11 * u + t * 8 + i * 0.15) + 1 - 2 * t,
+        ]);
+      break;
+    case 7:
+      for (let i = 0; i < 12; i++) {
+        g.rotate(tau / 12);
+        path(1, (u) => [0, 0.77 + u * 0.49]);
+        path(2, (u) => [(1 - Math.abs(u * 2 - 1)) * 0.16, 0.86 + 0.36 * u]);
+      }
+      break;
+    case 9:
+      for (let j = 0; j < 5; j++) {
+        g.rotate(tau / 5);
+        path(110, (u) => [
+          u * 1.5 * Math.cos(5 * u + 4 * t),
+          u * 1.5 * Math.sin(5 * u + 4 * t),
+        ]);
+      }
+  }
+  g.restore();
+}
+export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
+  const god = d.flash?.find((id) => cards[id].f === 5);
+  const first = god ?? d.flash?.[0],
+    f = first === undefined ? 5 : cards[first].f;
+  const divine = god === undefined ? -1 : god - 145;
+  const rising = d.over && d.sides.some((s) => s.used);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = canvas.current,
+      ctx = el?.getContext("2d");
+    if (!el || !ctx) return;
+    const w = (el.width = el.clientWidth),
+      h = (el.height = el.clientHeight),
+      start = performance.now();
+    const life = god !== undefined ? 1510 : rising ? 1600 : 670;
+    if (sound && audio) {
+      const a = audio,
+        t = a.currentTime;
+      tone(a, a.destination, 146 + f * 14, t, 0.34, 0.13, 0, "sine", 35);
+      if (rising || god !== undefined)
+        for (let i = 0; i < 5; i++)
+          tone(
+            a,
+            a.destination,
+            (110 + divine * 6) * [1, 1.5, 2, 3, 4][i],
+            t + 0.09 * i,
+            1.3,
+            0.054,
+            (i - 2) / 3,
+            "triangle",
+          );
+    }
+    let raf = 0;
+    function draw(now: number) {
+      const g = ctx!,
+        t = Math.min(1, (now - start) / life);
+      g.clearRect(0, 0, w, h);
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = Math.sin(t * Math.PI) ** 0.65;
+      g.fillStyle = g.strokeStyle = rising
+        ? "#bf89ff"
+        : spectrum[divine] || colours[f];
+      for (let i = 0; i < (divine >= 0 ? 170 : 72); i++) {
+        const a = i * 2.39996 + divine + t * (divine === 6 ? 4 : 1),
+          v = ((i * 13) % 37) / 37 + 0.36;
+        const r = (1 - (1 - t) ** 3) * v * Math.min(w, h) * 0.6;
+        const x = w * 0.5 + Math.sin(a) * r,
+          y = h * 0.46 + Math.cos(a) * r + (rising ? -1 : 1) * 100 * t * t;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.sin(a) * 9 * (1 - t), y + Math.cos(a) * 10 * (1 - t));
+        g.lineWidth = 1 + (i % 3);
+        g.stroke();
+      }
+      if (divine >= 0) {
+        invocation(g, divine, w, h, t);
+        g.save();
+        g.translate(w / 2, h * 0.45);
+        g.rotate(t * (divine + 2) * 0.32);
+        for (let k = 0; k < 3; k++) {
+          g.beginPath();
+          const n = divine + 3,
+            rad =
+              Math.min(w * 0.4, h * 0.29) *
+              (0.72 + 0.17 * k) *
+              Math.min(1, t * 4);
+          for (let i = 0; i <= n; i++)
+            g.lineTo(
+              rad * Math.cos((2 * Math.PI * i) / n),
+              rad * Math.sin((2 * Math.PI * i) / n),
+            );
+          g.stroke();
+        }
+        g.restore();
+      }
+      if (t < 1) raf = requestAnimationFrame(draw);
+      else g.clearRect(0, 0, w, h);
+    }
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [d.history.length]);
+  return (
+    <div className="ritual">
+      {god !== undefined && (
+        <div
+          className={"summon invoke" + divine}
+          style={{ backgroundImage: "url(" + art(cards[god].art) + ")" }}
+        >
+          <b>{cards[god].name}</b>
+          <small>{spells[divine]}</small>
+        </div>
+      )}
+      <canvas ref={canvas} />
+    </div>
+  );
+}
