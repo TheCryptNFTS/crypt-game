@@ -10,6 +10,8 @@
     "dev:enrichment-proof:off": "CRYPT_ENRICHMENT=0 tsx src/dev/runEnrichmentProof.ts",
     "dev:enrichment-proof:on": "CRYPT_ENRICHMENT=1 tsx src/dev/runEnrichmentProof.ts",
     "verify": "npx tsc --noEmit && npm run test:proofs && npm run test",
+    "predev": "node scripts/unpack-portraits.mjs",
+    "prebuild": "node scripts/unpack-portraits.mjs",
     "dev": "vite",
     "sync:engine": "node scripts/sync-engine.mjs",
     "build": "vite build",

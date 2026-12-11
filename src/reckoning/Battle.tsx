@@ -1,3 +1,6 @@
+import { Wardrobe } from "./visual";
+import { ExportArt } from "./Souvenir";
+import { tones } from "./soul";
 import { frame, highlights, puzzles, type Frame } from "./expedition";
 import { Reveal, Atmosphere, announce } from "./Theatre";
 import { think } from "./ai";
@@ -83,9 +86,10 @@ export function Rules() {
       </p>
       <h3>Oaths and death</h3>
       <p>
-        In ranked, Crown Cup and The Reckoning, swear an oath in rounds 2–4. Win
-        that Crypt before oath bonuses to gain 2 power at each other occupied
-        Crypt. Miss it and lose 1 there. Both vows are revealed after lock.
+        In ranked, both Cups, Eclipse and The Reckoning, swear an oath in rounds
+        2–4. Win that Crypt before oath bonuses to gain 2 power at each other
+        occupied Crypt. Miss it and lose 1 there. Both vows are revealed after
+        lock.
       </p>
       <p>
         Sacrifice consumes an older ally. Banish removes a soul before
@@ -102,6 +106,9 @@ export function Rules() {
   );
 }
 export type Match = {
+  host?: string;
+  ticket?: string;
+  plans?: Plan[];
   d: Duel;
   mode: string;
   played: number[];
@@ -114,6 +121,10 @@ export type Match = {
   n?: number;
 };
 export function Battle({
+  receipt,
+  guided,
+  deck,
+  vault,
   match,
   profile,
   roomData,
@@ -124,6 +135,10 @@ export function Battle({
   toggleSound,
   error,
 }: {
+  receipt: string;
+  guided: boolean;
+  deck: number[];
+  vault: () => void;
   match: Match;
   profile: Profile;
   roomData: any;
@@ -134,6 +149,7 @@ export function Battle({
   toggleSound: () => void;
   error: string;
 }) {
+  const wallet = React.useContext(Wardrobe);
   const { d, mode } = match,
     r = d.round,
     online = !!match.code,
@@ -293,14 +309,18 @@ export function Battle({
             : think(
                 d,
                 1,
-                mode === "Daily Trial"
-                  ? 1
-                  : match.run
-                    ? Math.min(2, Math.floor((profile.run?.floor || 0) / 2))
-                    : mode === "God raid"
-                      ? 2
-                      : profile.level,
-                mode === "Daily Trial" ? 6 : (match.persona ?? profile.persona),
+                mode === "Creator Cup"
+                  ? 2
+                  : mode === "Eclipse" || mode === "Daily Trial"
+                    ? 1
+                    : match.run
+                      ? Math.min(2, Math.floor((profile.run?.floor || 0) / 2))
+                      : mode === "God raid"
+                        ? 2
+                        : profile.level,
+                mode === "Creator Cup" || mode === "Daily Trial"
+                  ? 6
+                  : (match.persona ?? profile.persona),
               ),
         ];
     const next = resolve(d, plans);
@@ -310,6 +330,7 @@ export function Battle({
     commit({
       ...match,
       d: next,
+      plans: [...(match.plans || []), plan],
       frames: [...(match.frames ?? []), frame(next)],
       played: [...match.played, ...plans[0].plays.map((x) => x[0])],
     });
@@ -350,6 +371,16 @@ export function Battle({
         (((d.boss - 145) % 3) + 1) +
         "."
       );
+    if (guided && !plan.plays.length)
+      return [
+        "",
+        "Grim · Tap a bright 1, then choose a Crypt.",
+        "Grim · Tap your deployed card. Bury it elsewhere for round six.",
+        "Grim · Tap a Crypt name to see its bonus.",
+        "Grim · Fill two Crypts. Save one space for a return.",
+        "Grim · This is your last chance to bury an ally.",
+        "Grim · Win two Crypts. Your buried ally returns now.",
+      ][r];
     if (r === 1)
       return "Win two Crypts. Tap a glowing card, then its destination.";
     if (r === 3 && !profile.tutorial)
@@ -547,7 +578,11 @@ export function Battle({
                       return (
                         <button
                           key={u.id}
-                          data-flare={!i && profile.mastery[u.id] >= 30}
+                          data-flare={
+                            !i &&
+                            (profile.mastery[u.id] >= 30 ||
+                              wallet?.wear[u.id] >= 4)
+                          }
                           aria-label={(i ? "Rival " : "Your ") + c.name}
                           className={
                             "rk-unit " +
@@ -557,7 +592,11 @@ export function Battle({
                             (c.rarity >= 3 ? "rare" : "")
                           }
                           style={
-                            { "--hue": colours[c.f] } as React.CSSProperties
+                            {
+                              "--hue":
+                                (!i && tones[wallet?.wear[u.id]]) ||
+                                colours[c.f],
+                            } as React.CSSProperties
                           }
                           onClick={(e) => {
                             if (picked !== null || grave !== null) return;
@@ -740,12 +779,25 @@ export function Battle({
                       command: "Commanders",
                       history: "The battle so far",
                       pass: "Pass this round?",
+                      share: "Share your duel",
                       burial: "Burial",
                     } as any
                   )[dialog]
           }
           close={() => show("")}
         >
+          {dialog === "share" && (
+            <>
+              <p>
+                Export the revealed board and challenge a friend with your
+                equipped deck.
+              </p>
+              <ExportArt
+                frames={match.frames?.length ? match.frames : [frame(d)]}
+                deck={deck}
+              />
+            </>
+          )}
           {dialog === "rules" && (
             <>
               <button className="rk-line" onClick={toggleSound}>
@@ -940,6 +992,7 @@ export function Battle({
           <p>
             {!local &&
               !roomData?.forfeit &&
+              match.gain !== 0 &&
               "+" + (match.gain ?? (result > 0 ? 60 : 30)) + " match XP"}
             {roomData?.delta != null
               ? " · Rating " +
@@ -950,14 +1003,23 @@ export function Battle({
                 ")"
               : ""}
           </p>
+          {!local && !roomData?.forfeit && (
+            <div className="goldReceipt">{receipt}</div>
+          )}
+          <div className="sb-final">
+            <button onClick={() => show("share")}>Share highlight</button>
+            {!local && <button onClick={vault}>My vault</button>}
+          </div>
           <button className="rk-gold" onClick={online ? leave : replay}>
-            {online
-              ? "Back to lobby"
-              : match.run
-                ? profile.run
-                  ? "Continue run"
-                  : "Choose a mode"
-                : "Play again"}
+            {mode === "Creator Cup"
+              ? "Back to cups"
+              : online
+                ? "Back to lobby"
+                : match.run
+                  ? profile.run
+                    ? "Continue run"
+                    : "Choose a mode"
+                  : "Play again"}
           </button>
           <button className="rk-line" onClick={() => show("history")}>
             Review the duel

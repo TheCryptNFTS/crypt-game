@@ -16,6 +16,7 @@ export function League({
   code: string;
   busy: boolean;
 }) {
+  const [spectator, observe] = useState<any>();
   const [follow, mark] = useState(() => read<string[]>("follow", [])),
     [board, load] = useState<any>(),
     [view, show] = useState(""),
@@ -41,6 +42,7 @@ export function League({
         const r = await rpc("watch", { code: view });
         if (!ok) return;
         watch(frame(r.game));
+        observe(r);
         if (!r.ended) t = window.setTimeout(tick, 1300);
         else report("Duel ended");
       } catch (e) {
@@ -100,6 +102,34 @@ export function League({
             ))}
           </div>
           <p>{live.line}</p>
+          {spectator?.canPick && (
+            <>
+              <p>Predict the winner for a Seer badge before round four.</p>
+              <div className="rk-chips">
+                {["Bottom", "Top"].map((text, side) => (
+                  <button
+                    key={side}
+                    onClick={async () => {
+                      try {
+                        await rpc("predict", { code: view, side });
+                        observe({ ...spectator, canPick: false, pick: side });
+                      } catch (e) {
+                        report((e as Error).message);
+                      }
+                    }}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <p>
+            {spectator?.pick != null
+              ? "Your pick · " + (spectator.pick ? "Top" : "Bottom") + " · "
+              : ""}
+            Seer badges · {spectator?.badges || 0}
+          </p>
         </>
       )}
       {error && <p>{error}</p>}

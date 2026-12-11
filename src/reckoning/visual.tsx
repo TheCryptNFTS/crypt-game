@@ -13,7 +13,8 @@ export const offline = !!embedded;
 export const asset = (name: string) =>
   embedded?.[name] || "/crypt-assets/" + name;
 export const art = (id: number) =>
-  embedded?.[id] || pictures[id]?.imageUrl || asset("card-back.jpg");
+  embedded?.[id] ||
+  asset(pictures[id] ? "portraits/" + id + ".avif" : "card-back.jpg");
 const paths = {
   play: "M3 3l4 1 14 14-3 3L4 7z M14 20l6-6M21 3l-4 1-4 4 3 3 4-4zM4 14l6 6M3 18l4-4 3 3-4 4z",
   collection: "M7 5l12-2 2 15-12 2zM4 7l-2 1 2 14 9-1M11 11l3-4 3 3-2 4z",
@@ -58,7 +59,10 @@ export function portrait(id: number, token?: string, variant = false) {
     art(variant && c.f < 5 ? 36 * c.f + 29 + ((id % 29) % 7) : c.art)
   );
 }
+import { grades, tones, type Wallet } from "./soul";
+export const Wardrobe = React.createContext<Wallet | undefined>(undefined);
 export function Face({
+  edition,
   id,
   large = false,
   lazy = false,
@@ -66,6 +70,7 @@ export function Face({
   variant = false,
   token,
 }: {
+  edition?: number;
   token?: string;
   id: number;
   large?: boolean;
@@ -73,6 +78,8 @@ export function Face({
   mastery?: number;
   variant?: boolean;
 }) {
+  const outfit = React.useContext(Wardrobe),
+    grade = edition ?? outfit?.wear[id] ?? -1;
   const c = cards[id],
     ref = useRef<HTMLDivElement>(null);
 
@@ -93,6 +100,9 @@ export function Face({
   return (
     <div
       ref={ref}
+      data-edition={grade}
+      data-rare={grade >= 4}
+      data-divine={grade >= 6}
       data-prism={mastery >= 10 && c.f === 5}
       data-eternal={mastery >= 100}
       data-stage={mastery >= 20}
@@ -104,7 +114,7 @@ export function Face({
         (large ? " big" : "") +
         (mastery >= 5 ? " foil" : "")
       }
-      style={{ "--hue": colours[c.f] } as React.CSSProperties}
+      style={{ "--hue": tones[grade] || colours[c.f] } as React.CSSProperties}
       onPointerMove={tilt}
       onPointerLeave={() => {
         if (ref.current) ref.current.style.transform = "";
@@ -121,6 +131,12 @@ export function Face({
             e.currentTarget.src = asset("card-back.jpg");
         }}
       />
+      {grade >= 0 && (
+        <>
+          <i className="engrave" />
+          <span className="edLabel">{grades[grade]}</span>
+        </>
+      )}
       <div className="rk-sheen" />
       <span className="rk-cost">{c.cost}</span>
       <span className="rk-power">{c.power}</span>
@@ -129,7 +145,9 @@ export function Face({
         {large && (
           <small>
             {factions[c.f]} ·{" "}
-            {["Common", "Rare", "Epic", "Legendary", "Mythic"][c.rarity]}
+            {grade >= 0
+              ? "Collector"
+              : ["Common", "Rare", "Epic", "Legendary", "Mythic"][c.rarity]}
           </small>
         )}
       </div>
@@ -143,6 +161,36 @@ export function chime(on: boolean, event = "tap") {
   try {
     ac ??= new AudioContext();
     if (ac.state === "suspended") void ac.resume();
+    if (event === "unseal" || event === "unearth") {
+      const ctx = ac,
+        begin = ctx.currentTime;
+      for (let k = 0; k < 9; k++) {
+        const ascending = event === "unearth",
+          start = begin + k * (ascending ? 0.076 : 0.098);
+        const osc = ctx.createOscillator(),
+          amp = ctx.createGain();
+        osc.type = k % 2 ? "triangle" : "sine";
+        const pitch = ascending
+          ? [110, 165, 220, 330, 440, 554, 659, 880, 1320][k]
+          : [62, 310, 415, 96, 57, 75, 152, 304, 608][k];
+        osc.frequency.value = pitch;
+        osc.frequency.exponentialRampToValueAtTime(
+          ascending ? pitch * 1.005 : pitch * 0.47,
+          start + (ascending ? 1 : 0.6),
+        );
+        amp.gain.setValueAtTime(0.0001, start);
+        amp.gain.exponentialRampToValueAtTime(
+          k === 0 ? 0.22 : 0.07,
+          start + 0.018,
+        );
+        amp.gain.exponentialRampToValueAtTime(0.0001, start + 1.6);
+        osc.connect(amp).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 1.7);
+      }
+      navigator.vibrate?.([15, 60, 42]);
+      return;
+    }
     const melody =
       event === "win"
         ? [196, 294, 392, 494, 587]

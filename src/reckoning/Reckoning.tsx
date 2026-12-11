@@ -1,3 +1,9 @@
+import { useVault } from "./useVault";
+import { Vault, Pack, Grim, Coins } from "./Vault";
+import { Wardrobe } from "./visual";
+import { decode, calendar } from "./soul";
+import { copyText } from "./Souvenir";
+import "./soul.css";
 import { League, Backup } from "./League";
 import { Adventures, DeckTools, Records, Cabinet, titleOf } from "./Adventure";
 import {
@@ -26,7 +32,7 @@ import {
   passives,
   validDeck,
 } from "./catalog";
-import { daily, start, type Plan } from "./engine";
+import { daily, start, daySeed, type Plan } from "./engine";
 import {
   Face,
   Icon,
@@ -47,7 +53,7 @@ import {
 } from "./progress";
 import "./reckoning.css";
 import "./descent.css";
-const tabs = ["Play", "Collection", "Decks", "Rewards", "Profile"];
+const tabs = ["Play", "Collection", "Decks", "Vault", "Profile"];
 const frames = ["Gold", "Frost", "Ember", "Amethyst"];
 const missions = [
   ["First blood", "Win a duel", "wins", 1],
@@ -94,6 +100,17 @@ export default function Reckoning() {
     [err, setError] = useState(""),
     [busy, working] = useState(false),
     [version, bump] = useState(0);
+  const store = useVault(rpc, tell),
+    { v } = store;
+  const [panel, section] = useState("Packs"),
+    [focused, focus] = useState(-1),
+    [receipt, print] = useState(""),
+    [guided, guide] = useState(false);
+  function vault(name = "Packs", id = -1) {
+    section(name);
+    focus(id);
+    nav(3);
+  }
   const request = useRef(0),
     user = useRef(p),
     scroller = useRef<HTMLDivElement>(null),
@@ -139,7 +156,52 @@ export default function Reckoning() {
     scroller.current?.scrollTo(0, 0);
     chime(p.sound);
   }
-  function openMatch(mode: string) {
+  useEffect(() => {
+    if (!store.checked) return;
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (
+      decode(params.get("deck") || "") ||
+      params.get("show") ||
+      params.get("cup")
+    )
+      vault("Rivals");
+    if (params.get("room") && store.id) {
+      typeCode(params.get("room")!.slice(0, 8));
+      show("versus");
+    }
+  }, [store.checked]);
+  async function enter(m: Match, lesson = false) {
+    if (!store.checked || (store.busy && m.mode !== "Pass & play"))
+      return tell("The vault is syncing. Please try again.");
+    if (store.id && m.mode !== "Pass & play") {
+      const r = await store.command({
+        op: "begin",
+        host: m.host,
+        mode: m.mode,
+        n: m.n || 0,
+        deck: m.mode === "Draft" ? m.custom : deck,
+        other: m.mode === "Challenge" ? m.custom : undefined,
+        level: p.level,
+        persona: m.persona ?? p.persona,
+        run: m.run ? p.run : undefined,
+      });
+      if (!r) return;
+      m = {
+        ...m,
+        ticket: r.start.ticket,
+        d: r.start.d,
+        persona: r.start.persona,
+      };
+    }
+    guide(lesson);
+    print("");
+    setGame(m);
+    bump((v) => v + 1);
+    show("");
+    setError("");
+    chime(p.sound, "lock");
+  }
+  function openMatch(mode: string, lesson = false) {
     const seed = Math.floor(Math.random() * 2 ** 32),
       enemy = (leader + 1 + (seed % 4)) % 5;
     const d =
@@ -152,32 +214,42 @@ export default function Reckoning() {
               ? p.decks[(p.active + 1) % 5]
               : deckFor(enemy),
           );
-    setGame({ d, mode, played: [] });
-    bump((n) => n + 1);
-    show("");
-    setError("");
-    chime(p.sound, "lock");
+    void enter({ d, mode, played: [] }, lesson);
   }
-  function launch(mode: string, n = 0, custom?: number[]) {
+  function launch(mode: string, n = 0, custom?: number[], host?: string) {
     const seed = Math.floor(Math.random() * 2 ** 32),
       run = p.run?.kind === mode ? p.run : undefined;
     const d = run
       ? expedition(run, n)
-      : mode === "Puzzles"
-        ? puzzle(n)
-        : start(
-            seed,
-            custom ?? deck,
-            archetype(mode === "God raid" ? 5 : (seed + 1) % 5, n % 3),
-          );
+      : mode === "Challenge"
+        ? start(seed, deck, custom!)
+        : mode === "Puzzles"
+          ? puzzle(n)
+          : start(
+              seed,
+              custom ?? deck,
+              archetype(mode === "God raid" ? 5 : (seed + 1) % 5, n % 3),
+            );
+    if (mode === "Eclipse") {
+      const { featured: f, week } = calendar(Date.now());
+      const e = start(
+        daySeed("eclipse" + Math.floor(week / 2)),
+        archetype(f, 1),
+        archetype((f + 1) % 5, 2),
+      );
+      e.variant = true;
+      void enter({ d: e, mode, n, persona: 3, played: [] });
+      return;
+    }
     if (mode === "God raid") switchBoss(d, n);
     if (mode === "The Reckoning") d.variant = true;
-    setGame({
+    void enter({
       d,
       mode,
       played: [],
       n,
       custom,
+      host,
       run: !!run,
       persona: run
         ? route(run, n).persona
@@ -185,10 +257,6 @@ export default function Reckoning() {
           ? n % 7
           : p.persona,
     });
-    bump((v) => v + 1);
-    show("");
-    setError("");
-    chime(p.sound, "lock");
   }
   function award(m: Match, rating?: number) {
     const before = user.current,
@@ -217,13 +285,17 @@ export default function Reckoning() {
     }
     if (win && m.mode === "Puzzles" && !q.solved.includes(m.n!)) {
       q.solved = [...q.solved, m.n!];
-      q.xp += 80;
+      if (!v.puzzles.includes(m.n!)) q.xp += 80;
     }
     if (win && m.d.boss !== undefined && !q.bosses.includes(m.d.boss - 145)) {
       q.bosses = [...q.bosses, m.d.boss - 145];
       q.xp += 100;
     }
     m.gain = q.xp - before.xp;
+    print("Checking rewards…");
+    void store.settle(m, !!m.run && win && !q.run).then((text) => {
+      if (current.current?.d === m.d) print(text);
+    });
     update(q);
   }
   function commit(m: Match) {
@@ -250,6 +322,10 @@ export default function Reckoning() {
           ? [...(old?.frames ?? []), frame(data.game)]
           : [],
       };
+      if (!old) {
+        print("");
+        guide(false);
+      }
       if (data.game.over) award(m, data.ranked ? data.rating : undefined);
       setGame(m);
       show("");
@@ -324,6 +400,8 @@ export default function Reckoning() {
     }
   }
   function leave() {
+    if (match?.ticket && !match.d.over)
+      void store.command({ op: "abandon", ticket: match.ticket });
     if (match?.run && !match.d.over && p.run)
       update({ run: nextFloor(p.run, false) });
     request.current++;
@@ -428,651 +506,819 @@ export default function Reckoning() {
     </>
   );
   return (
-    <main
-      className={"rk skin" + skin}
-      style={
-        {
-          "--bg": "url(" + asset("gold-sovereignty-district.jpg") + ")",
-          "--crypt": "url(" + asset("the-crypt-entrance.jpg") + ")",
-        } as React.CSSProperties
-      }
-    >
-      <Ambience
-        sound={p.sound && p.music}
-        mode={match?.mode || tabs[tab]}
-        round={match?.d.round || 0}
-        f={match?.d.boss !== undefined ? 5 : leader}
-      />
-      {match ? (
-        <Battle
-          key={version}
-          match={match}
-          profile={p}
-          roomData={net}
-          commit={commit}
-          leave={leave}
-          replay={() => {
-            if (match.run) {
-              leave();
-              show("adventures");
-            } else if (match.n != null)
-              launch(match.mode, match.n, match.custom);
-            else openMatch(match.mode);
-          }}
-          submit={submit}
-          toggleSound={toggleSound}
-          error={err}
+    <Wardrobe.Provider value={v}>
+      <main
+        className={
+          "rk skin" + skin + " " + v.active.map((i) => "cos" + i).join(" ")
+        }
+        style={
+          {
+            "--bg": "url(" + asset("gold-sovereignty-district.jpg") + ")",
+            "--crypt": "url(" + asset("the-crypt-entrance.jpg") + ")",
+          } as React.CSSProperties
+        }
+      >
+        <Ambience
+          sound={p.sound && p.music}
+          mode={match?.mode || tabs[tab]}
+          round={match?.d.round || 0}
+          f={match?.d.boss !== undefined ? 5 : leader}
         />
-      ) : (
-        <>
-          <header className="rk-bar">
-            <button className="rk-owner" onClick={() => nav(4)}>
-              <img
-                src={portrait(p.star, p.portraits[p.star], p.variants[p.star])}
-                alt=""
-              />
-              <span>
-                <b>
-                  {(p.victories[leader] || 0) >= 5
-                    ? leaders[leader]
-                    : p.ranked
-                      ? titleOf(p.rating)
-                      : "Gravekeeper"}
-                </b>
-                <small>
-                  Level {level} · {p.xp} XP
-                </small>
-              </span>
-            </button>
-            <div className="rk-brand">✧　THE CRYPT　✧</div>
-            <div className="rk-utils">
-              <button
-                className="rk-icon"
-                aria-label="Sound"
-                onClick={toggleSound}
-              >
-                <Icon name={p.sound ? "sound" : "mute"} />
-              </button>
-              <button
-                className="rk-icon"
-                aria-label="How to play"
-                onClick={() => show("rules")}
-              >
-                <Icon name="help" />
-              </button>
-            </div>
-          </header>
-          <div className="rk-scroll" ref={scroller}>
-            {tab === 0 ? (
-              <div className="rk-home">
-                {!p.fast && (
-                  <video
-                    className="living"
-                    poster={asset("gold-sovereignty-district.jpg")}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    src={asset("title-hero-loop.mp4")}
+        {match ? (
+          <Battle
+            key={version}
+            match={match}
+            receipt={receipt}
+            guided={guided}
+            deck={deck}
+            vault={() => {
+              leave();
+              vault();
+            }}
+            profile={p}
+            roomData={net}
+            commit={commit}
+            leave={leave}
+            replay={() => {
+              if (match.mode === "Creator Cup") {
+                leave();
+                vault("Rivals");
+              } else if (match.run) {
+                leave();
+                show("adventures");
+              } else if (match.n != null)
+                launch(match.mode, match.n, match.custom);
+              else openMatch(match.mode);
+            }}
+            submit={submit}
+            toggleSound={toggleSound}
+            error={err}
+          />
+        ) : (
+          <>
+            <header className="rk-bar">
+              <button className="rk-owner" onClick={() => nav(4)}>
+                {v.style > 0 ? (
+                  <Grim style={v.style} />
+                ) : (
+                  <img
+                    src={portrait(
+                      p.star,
+                      p.portraits[p.star],
+                      p.variants[p.star],
+                    )}
+                    alt=""
                   />
                 )}
-                <div className="rk-mist" />
-                <div className="rk-stars">
-                  {Array.from({ length: 26 }, (_, i) => (
-                    <i
-                      key={i}
-                      style={{
-                        left: ((i * 37) % 99) + "%",
-                        top: ((i * 19) % 98) + "%",
-                        animationDelay: -(i * 0.53) + "s",
-                      }}
-                    />
-                  ))}
-                </div>
-                <div className="rk-headline">
-                  <div className="rk-kicker">
-                    Season II <span>✦</span> Descent
-                  </div>
-                  <h1>
-                    <img
-                      className="signature"
-                      src={asset("relic/signature.png")}
-                      alt="The Crypt"
-                    />
-                  </h1>
-                  <p>Three Crypts. Six rounds. One resurrection.</p>
-                </div>
-                <div className="rk-showcase">
-                  <div className="rk-orbit" />
-                  {[7, 70, p.star].map((id, i) => (
-                    <button
-                      className={"rk-hero hero" + i}
-                      key={i}
-                      onClick={() => view(id)}
-                      aria-label={"Inspect " + cards[id].name}
-                    >
-                      <Face
-                        id={id}
-                        token={p.portraits[id]}
-                        variant={p.variants[id]}
-                        mastery={8}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <div className="rk-actions">
-                  <button
-                    className="rk-loadout"
-                    onClick={() => {
-                      nav(2);
-                      edit(deck);
-                    }}
-                  >
-                    <i style={{ background: colours[leader] }} />
-                    {leaders[leader]} · {factions[leader]} deck
-                    <Icon name="next" size={16} />
-                  </button>
-                  <button
-                    className="rk-gold rk-mainplay"
-                    onClick={() => openMatch("Solo duel")}
-                  >
-                    <Icon name="play" size={25} />
-                    Play duel
-                  </button>
-                  <button
-                    className="journey"
-                    onClick={() => show("adventures")}
-                  >
-                    <Icon name="grave" />
-                    <span>
-                      {p.run
-                        ? p.run.kind + " · Floor " + (p.run.floor + 1)
-                        : "Enter the Descent"}
-                      <small>
-                        {p.run
-                          ? "Resume your run"
-                          : "Campaign · Raids · Draft · More"}
-                      </small>
-                    </span>
-                    <Icon name="next" />
-                  </button>
-                  <div className="rk-pair">
-                    <button onClick={() => openMatch("Daily Trial")}>
-                      <Icon name="moon" />
-                      <span>
-                        Daily Trial
-                        <small>
-                          {p.day === today()
-                            ? "Best · " + p.dailyScore + " power"
-                            : "Shared puzzle"}
-                        </small>
-                      </span>
-                    </button>
-                    <button onClick={() => show("versus")}>
-                      <Icon name="rank" />
-                      <span>
-                        Versus
-                        <small>
-                          {available ? "Ranked & friends" : "Pass & play"}
-                        </small>
-                      </span>
-                    </button>
-                  </div>
-                  <div className="rk-extras">
-                    <button className="rk-link" onClick={() => show("rules")}>
-                      How to play
-                    </button>
-                    {!offline && (
-                      <a className="rk-link" href="/classic">
-                        Classic mode ↗
-                      </a>
-                    )}
-                  </div>
-                </div>
+                <span>
+                  <b>
+                    {v.name !== "Gravekeeper"
+                      ? v.name
+                      : (p.victories[leader] || 0) >= 5
+                        ? leaders[leader]
+                        : p.ranked
+                          ? titleOf(p.rating)
+                          : "Gravekeeper"}
+                  </b>
+                  <small>
+                    Level {level} · {p.xp} XP
+                  </small>
+                </span>
+              </button>
+              <button
+                className="coinsTop"
+                aria-label="Soul balance"
+                onClick={() => vault("Season")}
+              >
+                <Coins v={v} />
+              </button>
+              <div className="rk-utils">
+                <button
+                  className="rk-icon"
+                  aria-label="Sound"
+                  onClick={toggleSound}
+                >
+                  <Icon name={p.sound ? "sound" : "mute"} />
+                </button>
+                <button
+                  className="rk-icon"
+                  aria-label="How to play"
+                  onClick={() => show("rules")}
+                >
+                  <Icon name="help" />
+                </button>
               </div>
-            ) : (
-              <div className="rk-page">
-                <small className="rk-kicker">
-                  The Crypt ·{" "}
-                  {tab === 1
-                    ? "155 playable cards"
-                    : tab === 2
-                      ? "12 cards · two factions"
-                      : tab === 3
-                        ? "Season II"
-                        : "Your record"}
-                </small>
-                <h2>{tabs[tab]}</h2>
-                {tab === 1 && (
-                  <>
-                    <p>
-                      Every card is playable. Inspect a card to see its ability,
-                      mastery and original artwork.
-                    </p>
-                    {cardGrid}
-                  </>
-                )}
-                {tab === 2 && (
-                  <>
-                    <div className="rk-chips">
-                      {p.decks.map((a, i) => (
-                        <button
-                          className={p.active === i ? "on" : ""}
-                          key={i}
-                          onClick={() => {
-                            update({ active: i });
-                            edit(a);
-                            filterBy(-1);
-                            search("");
-                          }}
-                        >
-                          {i + 1} · {factions[cards[a[0]].f]}
-                        </button>
-                      ))}
+            </header>
+            <div className="rk-scroll" ref={scroller}>
+              {tab === 0 ? (
+                <div className="rk-home">
+                  {!p.fast && (
+                    <video
+                      className="living"
+                      poster={asset("gold-sovereignty-district.jpg")}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      src={asset("title-hero-loop.mp4")}
+                    />
+                  )}
+                  <div className="rk-mist" />
+                  <div className="rk-stars">
+                    {Array.from({ length: 26 }, (_, i) => (
+                      <i
+                        key={i}
+                        style={{
+                          left: ((i * 37) % 99) + "%",
+                          top: ((i * 19) % 98) + "%",
+                          animationDelay: -(i * 0.53) + "s",
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div className="rk-headline">
+                    <div className="rk-kicker">
+                      The Crypt <span>✦</span> Soulbound
                     </div>
-                    <p>
-                      {draft.length
-                        ? leaders[cards[draft[0]].f] +
-                          " · " +
-                          passives[cards[draft[0]].f]
-                        : "Your first card sets the commander."}
-                    </p>
-                    <div className="rk-deck">
-                      {draft.map((id) => (
+                    <h1>
+                      <img
+                        className="signature"
+                        src={asset("relic/signature.png")}
+                        alt="The Crypt"
+                      />
+                    </h1>
+                    <p>Death is your next move.</p>
+                  </div>
+                  <div className="rk-showcase">
+                    <div className="rk-orbit" />
+                    {[v.display[1] ?? 7, v.display[2] ?? 70, p.star].map(
+                      (id, i) => (
                         <button
-                          key={id}
-                          aria-label={"Remove " + cards[id].name}
-                          onClick={() => choose(id)}
+                          className={"rk-hero hero" + i}
+                          key={i}
+                          onClick={() => view(id)}
+                          aria-label={"Inspect " + cards[id].name}
                         >
                           <Face
                             id={id}
                             token={p.portraits[id]}
                             variant={p.variants[id]}
+                            mastery={p.mastery[id] || 0}
                           />
-                          <em>×</em>
                         </button>
-                      ))}
+                      ),
+                    )}
+                  </div>
+                  <div className="rk-actions">
+                    <button
+                      className="rk-loadout"
+                      onClick={() => {
+                        nav(2);
+                        edit(deck);
+                      }}
+                    >
+                      <i style={{ background: colours[leader] }} />
+                      {leaders[leader]} · {factions[leader]} deck
+                      <Icon name="next" size={16} />
+                    </button>
+                    <button
+                      className="rk-gold rk-mainplay"
+                      onClick={() => openMatch("Solo duel")}
+                    >
+                      <Icon name="play" size={25} />
+                      Play duel
+                    </button>
+                    <button
+                      className="harvest"
+                      disabled={!store.checked || store.busy}
+                      onClick={() =>
+                        v.sealed.length || v.free || v.premium
+                          ? show("pack")
+                          : vault("Season")
+                      }
+                    >
+                      <span className="gemStone">✦</span>
+                      <span>
+                        <b>
+                          {!store.checked
+                            ? "Opening vault…"
+                            : v.sealed.length
+                              ? "Resume reveal"
+                              : v.welcome
+                                ? "Open your first pack"
+                                : v.free + v.premium
+                                  ? "Open a free pack"
+                                  : "Earn your next pack"}
+                        </b>
+                        <small>
+                          {v.welcome
+                            ? "Includes Divine Anunnaki"
+                            : v.free + v.premium
+                              ? v.free +
+                                v.premium +
+                                (v.free + v.premium === 1
+                                  ? " pack waiting"
+                                  : " packs waiting")
+                              : 5 - (v.count % 5) + " more eligible duels"}
+                        </small>
+                      </span>
+                      <Icon name="next" />
+                    </button>
+                    <button
+                      className="journey"
+                      onClick={() => show("adventures")}
+                    >
+                      <Icon name="grave" />
+                      <span>
+                        {p.run
+                          ? p.run.kind + " · Floor " + (p.run.floor + 1)
+                          : "Enter the Descent"}
+                        <small>
+                          {p.run
+                            ? "Resume your run"
+                            : "Campaign · Raids · Draft · More"}
+                        </small>
+                      </span>
+                      <Icon name="next" />
+                    </button>
+                    <div className="rk-pair">
+                      <button onClick={() => openMatch("Daily Trial")}>
+                        <Icon name="moon" />
+                        <span>
+                          Daily Trial
+                          <small>
+                            {p.day === today()
+                              ? "Best · " + p.dailyScore + " power"
+                              : "Shared puzzle"}
+                          </small>
+                        </span>
+                      </button>
+                      <button onClick={() => show("versus")}>
+                        <Icon name="rank" />
+                        <span>
+                          Versus
+                          <small>
+                            {available ? "Ranked & friends" : "Pass & play"}
+                          </small>
+                        </span>
+                      </button>
                     </div>
-                    <DeckTools draft={draft} edit={edit} />
-                    <div className="rk-save">
-                      <b>{draft.length}/12</b>
-                      <button onClick={() => edit([])}>Clear</button>
-                      <button onClick={() => edit(deckFor(p.active))}>
-                        Starter
+                    <div className="rk-extras">
+                      <button className="rk-link" onClick={() => show("learn")}>
+                        Learn with Grim
                       </button>
                       <button
-                        className="rk-gold"
-                        disabled={!validDeck(draft)}
-                        onClick={() => {
-                          update({
-                            decks: p.decks.map((a, i) =>
-                              i === p.active ? draft : a,
-                            ),
-                          });
-                          tell("Deck equipped");
-                          nav(0);
-                        }}
+                        className="rk-link"
+                        onClick={() => vault("Rivals")}
                       >
-                        Equip deck
+                        Challenge a friend
                       </button>
+                      {!offline && (
+                        <a className="rk-link" href="/classic">
+                          Classic mode ↗
+                        </a>
+                      )}
                     </div>
-                    <p>
-                      Tap a card above to remove it. Include two 1s, a 2 and a 3
-                      for a playable opening. The first card chooses your
-                      leader. Equip before switching slots.
-                    </p>
-                    {cardGrid}
-                  </>
-                )}
-                {tab === 3 && (
-                  <>
-                    <div className="rk-block">
-                      <h3>
-                        Level {level} · {p.xp % 250} / 250 XP
-                      </h3>
-                      <progress max="250" value={p.xp % 250} />
+                  </div>
+                </div>
+              ) : (
+                <div className="rk-page">
+                  <small className="rk-kicker">
+                    The Crypt ·{" "}
+                    {tab === 1
+                      ? "155 playable cards"
+                      : tab === 2
+                        ? "12 cards · two factions"
+                        : tab === 3
+                          ? "Soulbound"
+                          : "Your record"}
+                  </small>
+                  <h2>{tabs[tab]}</h2>
+                  {tab === 1 && (
+                    <>
+                      <button
+                        className="rk-line"
+                        onClick={() => vault("Album")}
+                      >
+                        My album · {Object.keys(v.wear).length}/155
+                      </button>
                       <p>
-                        30 XP per duel, 60 for victory. Your first Daily Trial
-                        each day adds 40 XP.
+                        Every card is playable. Inspect a card to see its
+                        ability, mastery and original artwork.
                       </p>
-                    </div>
-                    <h3>Campaign · {today().slice(0, 7)}</h3>
-                    {missions.map(([name, desc, k, n], i) => {
-                      const key =
-                          k === "seasonWins" ? k + today().slice(0, 7) : k,
-                        done = p.claimed.includes(key),
-                        v =
-                          k === "seasonWins" && p.season !== today().slice(0, 7)
-                            ? 0
-                            : p[k];
-                      return (
-                        <div className="rk-block mission" key={k}>
-                          <div>
-                            <b>{name}</b>
-                            <p>
-                              {desc} · {Math.min(v, n)}/{n}
-                            </p>
-                            <progress max={n} value={v} />
-                          </div>
+                      {cardGrid}
+                    </>
+                  )}
+                  {tab === 2 && (
+                    <>
+                      <div className="rk-chips">
+                        {p.decks.map((a, i) => (
                           <button
-                            className="rk-line"
-                            disabled={done || v < n}
+                            className={p.active === i ? "on" : ""}
+                            key={i}
                             onClick={() => {
-                              update({
-                                xp: p.xp + 100,
-                                claimed: [...p.claimed, key],
-                              });
-                              chime(p.sound, "win");
+                              update({ active: i });
+                              edit(a);
+                              filterBy(-1);
+                              search("");
                             }}
                           >
-                            {done ? "Claimed" : "+100 XP"}
+                            {i + 1} · {factions[cards[a[0]].f]}
                           </button>
-                        </div>
-                      );
-                    })}
-                    <Cabinet p={p} />
-                    <h3>Profile frames</h3>
-                    <div className="rk-chips">
-                      {frames.map((f, i) => (
-                        <button
-                          className={skin === i ? "on" : ""}
-                          onClick={() => update({ frame: f })}
-                          key={f}
-                          disabled={level < i + 1}
-                        >
-                          {f} · Lv {i + 1}
-                        </button>
-                      ))}
-                    </div>
-                    <p>
-                      Play a card in five completed duels to unlock its foil.
-                      Ten unlock an alternate portrait for non-divine cards.
-                    </p>
-                  </>
-                )}
-                {tab === 4 && (
-                  <>
-                    <div className="rk-stats">
-                      {[
-                        ["Duels", p.games],
-                        ["Wins", p.wins],
-                        ["Best streak", p.best],
-                        ["Rating", p.ranked ? p.rating : "—"],
-                        ["Burials", p.buried],
-                        [
-                          "Mastered",
-                          Object.values(p.mastery).filter((n) => n >= 5).length,
-                        ],
-                      ].map(([k, v]) => (
-                        <div key={k}>
-                          <strong>{v}</strong>
-                          <small>{k}</small>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="rk-chips">
-                      <button onClick={() => show("records")}>
-                        Match history · {p.records.length}
-                      </button>
-                      <button onClick={() => update({ fast: !p.fast })}>
-                        {p.fast ? "Fast" : "Full"} effects
-                      </button>
-                      <button onClick={() => update({ music: !p.music })}>
-                        Music · {p.music ? "On" : "Off"}
-                      </button>
-                      <button onClick={() => update({ voice: !p.voice })}>
-                        Narrator · {p.voice ? "On" : "Off"}
-                      </button>
-                    </div>
-                    <h3>Solo opponent</h3>
-                    <div className="rk-chips">
-                      {personalities.map((name, i) => (
-                        <button
-                          key={i}
-                          className={p.persona === i ? "on" : ""}
-                          onClick={() => update({ persona: i })}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="rk-chips">
-                      {["Initiate", "Veteran", "Sovereign"].map((x, i) => (
-                        <button
-                          key={i}
-                          className={p.level === i ? "on" : ""}
-                          onClick={() => update({ level: i })}
-                        >
-                          {x}
-                        </button>
-                      ))}
-                    </div>
-                    <Backup
-                      p={p}
-                      apply={(x) => {
-                        update(x);
-                        edit(x.decks![x.active!]);
-                      }}
-                    />
-                    <h3>Most played</h3>
-                    <div className="rk-grid">
-                      {Object.keys(p.mastery)
-                        .map(Number)
-                        .sort((a, b) => p.mastery[b] - p.mastery[a])
-                        .slice(0, 6)
-                        .map((id) => (
-                          <button key={id} onClick={() => view(id)}>
+                        ))}
+                      </div>
+                      <p>
+                        {draft.length
+                          ? leaders[cards[draft[0]].f] +
+                            " · " +
+                            passives[cards[draft[0]].f]
+                          : "Your first card sets the commander."}
+                      </p>
+                      <div className="rk-deck">
+                        {draft.map((id) => (
+                          <button
+                            key={id}
+                            aria-label={"Remove " + cards[id].name}
+                            onClick={() => choose(id)}
+                          >
                             <Face
                               id={id}
                               token={p.portraits[id]}
                               variant={p.variants[id]}
-                              mastery={p.mastery[id]}
                             />
-                            <p>{p.mastery[id]} duels</p>
+                            <em>×</em>
                           </button>
                         ))}
-                    </div>
-                    <p>
-                      Collection and solo progress stay on this device. Pass &
-                      play is unranked and grants no XP. Daily Trials use the
-                      same draw for everyone until midnight UTC.
-                    </p>
-                    <button className="rk-line" onClick={toggleSound}>
-                      Sound & haptics · {p.sound ? "On" : "Off"}
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-          <nav className="rk-nav">
-            {tabs.map((x, i) => (
-              <button
-                key={x}
-                aria-current={tab === i ? "page" : undefined}
-                onClick={() => nav(i)}
-              >
-                <Icon name={x.toLowerCase()} />
-                <span>{x}</span>
-              </button>
-            ))}
-          </nav>
-          {popup === "adventures" && (
-            <Modal
-              title={p.run?.kind || "Choose a mode"}
-              close={() => show("")}
-            >
-              <Adventures p={p} update={update} launch={launch} />
-            </Modal>
-          )}
-          {popup === "records" && (
-            <Modal title="Match history" close={() => show("")}>
-              <Records items={p.records} />
-            </Modal>
-          )}
-          {popup === "rules" && (
-            <Modal title="How to play" close={() => show("")}>
-              <Rules />
-            </Modal>
-          )}
-          {popup === "portraits" && card >= 0 && (
-            <Modal title="Art archive" close={() => show("inspect")}>
-              <Portraits
-                id={card}
-                current={p.portraits[card]}
-                apply={(token) => {
-                  update({ portraits: { ...p.portraits, [card]: token } });
-                  show("inspect");
-                }}
-              />
-            </Modal>
-          )}
-          {popup === "inspect" && card >= 0 && (
-            <Modal title={cards[card].name} close={() => show("")}>
-              <Relic id={card} p={p} />
-              <button
-                className="rk-link"
-                onClick={() =>
-                  update({
-                    faves: p.faves.includes(card)
-                      ? p.faves.filter((c) => c !== card)
-                      : [...p.faves, card],
-                  })
-                }
-              >
-                {p.faves.includes(card) ? "★ Favourited" : "☆ Favourite"}
-              </button>
-              {tab === 2 ? (
-                <button
-                  className="rk-gold"
-                  onClick={() => {
-                    choose(card);
-                    show("");
-                  }}
-                >
-                  {draft.includes(card) ? "Remove from deck" : "Add to deck"}
-                </button>
-              ) : (
-                <button
-                  className="rk-gold"
-                  onClick={() => {
-                    update({ star: card });
-                    show("");
-                    tell("Showcase updated");
-                  }}
-                >
-                  Feature on home
-                </button>
-              )}
-              {!offline && (
-                <button className="rk-line" onClick={() => show("portraits")}>
-                  Art archive · 4,129 portraits
-                </button>
-              )}
-              {p.mastery[card] >= 10 && cards[card].f < 5 && (
-                <button
-                  className="rk-line"
-                  onClick={() =>
-                    update({
-                      portraits: { ...p.portraits, [card]: "" },
-                      variants: { ...p.variants, [card]: !p.variants[card] },
-                    })
-                  }
-                >
-                  Switch portrait
-                </button>
-              )}
-            </Modal>
-          )}
-          {popup === "versus" && (
-            <Modal title="Versus" close={leave}>
-              {net ? (
-                <>
-                  <h3>
-                    {net.ranked ? "Finding a rival…" : "Room · " + net.code}
-                  </h3>
-                  <p>
-                    {net.ranked
-                      ? "Searching the ranked queue."
-                      : "Give this code to a friend on the same server."}{" "}
-                    {net.seconds}s left.
-                  </p>
-                  <button className="rk-line" onClick={leave}>
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="rk-gold"
-                    disabled={busy}
-                    onClick={() => openMatch("Pass & play")}
-                  >
-                    Pass & play
-                  </button>
-                  <p>
-                    Two people, one device. Player 1 uses deck {p.active + 1}.
-                    Player 2 uses deck {((p.active + 1) % 5) + 1}.
-                  </p>
-                  {available ? (
-                    <>
+                      </div>
+                      <DeckTools draft={draft} edit={edit} />
                       <button
-                        disabled={busy}
-                        className="rk-line"
-                        onClick={() => connect("queue")}
+                        className="rk-link"
+                        onClick={() => vault("Rivals")}
                       >
-                        Find ranked duel · {p.rating}
+                        Share equipped deck or enter a challenge
                       </button>
-                      <button
-                        disabled={busy}
-                        className="rk-line"
-                        onClick={() => connect("create")}
-                      >
-                        Create private room
-                      </button>
-                      <div className="rk-search">
-                        <input
-                          placeholder="Room code"
-                          value={code}
-                          onChange={(e) => typeCode(e.target.value)}
-                          maxLength={8}
-                        />
+                      <div className="rk-save">
+                        <b>{draft.length}/12</b>
+                        <button onClick={() => edit([])}>Clear</button>
+                        <button onClick={() => edit(deckFor(p.active))}>
+                          Starter
+                        </button>
                         <button
-                          disabled={busy || code.length !== 8}
-                          onClick={() => connect("join")}
+                          className="rk-gold"
+                          disabled={!validDeck(draft)}
+                          onClick={() => {
+                            update({
+                              decks: p.decks.map((a, i) =>
+                                i === p.active ? draft : a,
+                              ),
+                            });
+                            tell("Deck equipped");
+                            nav(0);
+                          }}
                         >
-                          Join
+                          Equip deck
                         </button>
                       </div>
                       <p>
-                        Online rounds allow two minutes. Leaving forfeits the
-                        duel.
+                        Tap a card above to remove it. Include two 1s, a 2 and a
+                        3 for a playable opening. The first card chooses your
+                        leader. Equip before switching slots.
                       </p>
-                      <League
-                        rpc={rpc}
-                        busy={busy}
-                        code={code.trim().toUpperCase()}
-                        resume={(c) => connect("state", c)}
-                      />
+                      {cardGrid}
                     </>
-                  ) : (
-                    <p>
-                      Private rooms and ranked play require the arena server.
-                      This edition works offline.
-                    </p>
                   )}
-                </>
+                  {tab === 3 && (
+                    <Vault
+                      state={store}
+                      panel={panel}
+                      section={(x) => {
+                        section(x);
+                        scroller.current?.scrollTo(0, 0);
+                      }}
+                      focus={focus}
+                      id={focused}
+                      deck={deck}
+                      launch={launch}
+                      p={p}
+                      update={update}
+                    />
+                  )}
+                  {tab === 3 && panel === "Honours" && (
+                    <>
+                      <div className="rk-block">
+                        <h3>
+                          Level {level} · {p.xp % 250} / 250 XP
+                        </h3>
+                        <progress max="250" value={p.xp % 250} />
+                        <p>
+                          30 XP per duel, 60 for victory. Your first Daily Trial
+                          each day adds 40 XP.
+                        </p>
+                      </div>
+                      <h3>Campaign · {today().slice(0, 7)}</h3>
+                      {missions.map(([name, desc, k, n], i) => {
+                        const key =
+                            k === "seasonWins" ? k + today().slice(0, 7) : k,
+                          done = p.claimed.includes(key),
+                          v =
+                            k === "seasonWins" &&
+                            p.season !== today().slice(0, 7)
+                              ? 0
+                              : p[k];
+                        return (
+                          <div className="rk-block mission" key={k}>
+                            <div>
+                              <b>{name}</b>
+                              <p>
+                                {desc} · {Math.min(v, n)}/{n}
+                              </p>
+                              <progress max={n} value={v} />
+                            </div>
+                            <button
+                              className="rk-line"
+                              disabled={done || v < n}
+                              onClick={() => {
+                                update({
+                                  xp: p.xp + 100,
+                                  claimed: [...p.claimed, key],
+                                });
+                                chime(p.sound, "win");
+                              }}
+                            >
+                              {done ? "Claimed" : "+100 XP"}
+                            </button>
+                          </div>
+                        );
+                      })}
+                      <Cabinet p={p} />
+                      <h3>Profile frames</h3>
+                      <div className="rk-chips">
+                        {frames.map((f, i) => (
+                          <button
+                            className={skin === i ? "on" : ""}
+                            onClick={() => update({ frame: f })}
+                            key={f}
+                            disabled={level < i + 1}
+                          >
+                            {f} · Lv {i + 1}
+                          </button>
+                        ))}
+                      </div>
+                      <p>
+                        Play a card in five completed duels to unlock its foil.
+                        Ten unlock an alternate portrait for non-divine cards.
+                      </p>
+                    </>
+                  )}
+                  {tab === 4 && (
+                    <>
+                      <button
+                        className="rk-line"
+                        onClick={() => vault("Rivals")}
+                      >
+                        Collector profile · {v.name}
+                      </button>
+                      <button
+                        className="rk-line"
+                        onClick={() => vault("Honours")}
+                      >
+                        Honours & XP rewards
+                      </button>
+                      <div className="rk-stats">
+                        {[
+                          ["Duels", p.games],
+                          ["Wins", p.wins],
+                          ["Best streak", p.best],
+                          ["Rating", p.ranked ? p.rating : "—"],
+                          ["Burials", p.buried],
+                          [
+                            "Mastered",
+                            Object.values(p.mastery).filter((n) => n >= 5)
+                              .length,
+                          ],
+                        ].map(([k, v]) => (
+                          <div key={k}>
+                            <strong>{v}</strong>
+                            <small>{k}</small>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="rk-chips">
+                        <button onClick={() => show("records")}>
+                          Match history · {p.records.length}
+                        </button>
+                        <button onClick={() => update({ fast: !p.fast })}>
+                          {p.fast ? "Fast" : "Full"} effects
+                        </button>
+                        <button onClick={() => update({ music: !p.music })}>
+                          Music · {p.music ? "On" : "Off"}
+                        </button>
+                        <button onClick={() => update({ voice: !p.voice })}>
+                          Narrator · {p.voice ? "On" : "Off"}
+                        </button>
+                      </div>
+                      <h3>Solo opponent</h3>
+                      <div className="rk-chips">
+                        {personalities.map((name, i) => (
+                          <button
+                            key={i}
+                            className={p.persona === i ? "on" : ""}
+                            onClick={() => update({ persona: i })}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="rk-chips">
+                        {["Initiate", "Veteran", "Sovereign"].map((x, i) => (
+                          <button
+                            key={i}
+                            className={p.level === i ? "on" : ""}
+                            onClick={() => update({ level: i })}
+                          >
+                            {x}
+                          </button>
+                        ))}
+                      </div>
+                      <Backup
+                        p={p}
+                        apply={(x) => {
+                          update(x);
+                          edit(x.decks![x.active!]);
+                        }}
+                      />
+                      <h3>Most played</h3>
+                      <div className="rk-grid">
+                        {Object.keys(p.mastery)
+                          .map(Number)
+                          .sort((a, b) => p.mastery[b] - p.mastery[a])
+                          .slice(0, 6)
+                          .map((id) => (
+                            <button key={id} onClick={() => view(id)}>
+                              <Face
+                                id={id}
+                                token={p.portraits[id]}
+                                variant={p.variants[id]}
+                                mastery={p.mastery[id]}
+                              />
+                              <p>{p.mastery[id]} duels</p>
+                            </button>
+                          ))}
+                      </div>
+                      <p>
+                        Collection and solo progress stay on this device. Pass &
+                        play is unranked and grants no XP. Daily Trials use the
+                        same draw for everyone until midnight UTC.
+                      </p>
+                      <button className="rk-line" onClick={toggleSound}>
+                        Sound & haptics · {p.sound ? "On" : "Off"}
+                      </button>
+                    </>
+                  )}
+                </div>
               )}
-              {err && <p>{err}</p>}
-            </Modal>
-          )}
-          {note && (
-            <div className="rk-toast" role="status">
-              {note}
             </div>
-          )}
-        </>
-      )}
-    </main>
+            <nav className="rk-nav">
+              {tabs.map((x, i) => (
+                <button
+                  key={x}
+                  aria-current={tab === i ? "page" : undefined}
+                  onClick={() => (i === 3 ? vault() : nav(i))}
+                >
+                  <Icon name={i === 3 ? "rewards" : x.toLowerCase()} />
+                  <span>{x}</span>
+                </button>
+              ))}
+            </nav>
+            {popup === "pack" && (
+              <Pack
+                state={store}
+                p={p}
+                premium={!v.free && !!v.premium}
+                close={() => show("")}
+                album={(id) => vault("Album", id)}
+                deck={deck}
+              />
+            )}
+            {popup === "learn" && (
+              <Modal title="Grim’s first lesson" close={() => show("")}>
+                <Grim />
+                <p>
+                  I keep the graves. You win two of the three Crypts. I’ll stay
+                  with you through your first duel.
+                </p>
+                <button
+                  className="rk-gold"
+                  onClick={() => openMatch("Solo duel", true)}
+                >
+                  Start guided duel
+                </button>
+                <button className="rk-line" onClick={() => show("rules")}>
+                  Read the rules
+                </button>
+              </Modal>
+            )}
+            {popup === "adventures" && (
+              <Modal
+                title={p.run?.kind || "Choose a mode"}
+                close={() => show("")}
+              >
+                <Adventures p={p} update={update} launch={launch} />
+              </Modal>
+            )}
+            {popup === "records" && (
+              <Modal title="Match history" close={() => show("")}>
+                <Records items={p.records} />
+              </Modal>
+            )}
+            {popup === "rules" && (
+              <Modal title="How to play" close={() => show("")}>
+                <Rules />
+              </Modal>
+            )}
+            {popup === "portraits" && card >= 0 && (
+              <Modal title="Art archive" close={() => show("inspect")}>
+                <Portraits
+                  id={card}
+                  current={p.portraits[card]}
+                  apply={(token) => {
+                    update({ portraits: { ...p.portraits, [card]: token } });
+                    show("inspect");
+                  }}
+                />
+              </Modal>
+            )}
+            {popup === "inspect" && card >= 0 && (
+              <Modal title={cards[card].name} close={() => show("")}>
+                <Relic id={card} p={p} />
+                <button
+                  className="rk-line"
+                  onClick={() => vault("Album", card)}
+                >
+                  Editions & crafting
+                </button>
+                <button
+                  className="rk-link"
+                  onClick={() =>
+                    update({
+                      faves: p.faves.includes(card)
+                        ? p.faves.filter((c) => c !== card)
+                        : [...p.faves, card],
+                    })
+                  }
+                >
+                  {p.faves.includes(card) ? "★ Favourited" : "☆ Favourite"}
+                </button>
+                {tab === 2 ? (
+                  <button
+                    className="rk-gold"
+                    onClick={() => {
+                      choose(card);
+                      show("");
+                    }}
+                  >
+                    {draft.includes(card) ? "Remove from deck" : "Add to deck"}
+                  </button>
+                ) : (
+                  <button
+                    className="rk-gold"
+                    onClick={() => {
+                      update({ star: card });
+                      show("");
+                      tell("Showcase updated");
+                    }}
+                  >
+                    Feature on home
+                  </button>
+                )}
+                {!offline && (
+                  <button className="rk-line" onClick={() => show("portraits")}>
+                    Art archive · 4,129 portraits
+                  </button>
+                )}
+                {p.mastery[card] >= 10 && cards[card].f < 5 && (
+                  <button
+                    className="rk-line"
+                    onClick={() =>
+                      update({
+                        portraits: { ...p.portraits, [card]: "" },
+                        variants: { ...p.variants, [card]: !p.variants[card] },
+                      })
+                    }
+                  >
+                    Switch portrait
+                  </button>
+                )}
+              </Modal>
+            )}
+            {popup === "versus" && (
+              <Modal title="Versus" close={leave}>
+                {net ? (
+                  <>
+                    <h3>
+                      {net.ranked ? "Finding a rival…" : "Room · " + net.code}
+                    </h3>
+                    <p>
+                      {net.ranked
+                        ? "Searching the ranked queue."
+                        : "Give this code to a friend on the same server."}{" "}
+                      {net.seconds}s left.
+                    </p>
+                    {!net.ranked && (
+                      <button
+                        className="rk-line"
+                        onClick={() =>
+                          copyText(
+                            location.origin +
+                              location.pathname +
+                              "#room=" +
+                              net.code,
+                          ).then(
+                            () => setError("Invite copied"),
+                            () => setError("Use room code " + net.code),
+                          )
+                        }
+                      >
+                        Copy invite link
+                      </button>
+                    )}
+                    <button className="rk-line" onClick={leave}>
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      className="rk-gold"
+                      disabled={busy}
+                      onClick={() => openMatch("Pass & play")}
+                    >
+                      Pass & play
+                    </button>
+                    <p>
+                      Two people, one device. Player 1 uses deck {p.active + 1}.
+                      Player 2 uses deck {((p.active + 1) % 5) + 1}.
+                    </p>
+                    {available ? (
+                      <>
+                        <button
+                          disabled={busy}
+                          className="rk-line"
+                          onClick={() => connect("queue")}
+                        >
+                          Find ranked duel · {p.rating}
+                        </button>
+                        <button
+                          disabled={busy}
+                          className="rk-line"
+                          onClick={() => connect("create")}
+                        >
+                          Create private room
+                        </button>
+                        <div className="rk-search">
+                          <input
+                            placeholder="Room code"
+                            value={code}
+                            onChange={(e) => typeCode(e.target.value)}
+                            maxLength={8}
+                          />
+                          <button
+                            disabled={busy || code.length !== 8}
+                            onClick={() => connect("join")}
+                          >
+                            Join
+                          </button>
+                        </div>
+                        <p>
+                          Online rounds allow two minutes. Leaving forfeits the
+                          duel.
+                        </p>
+                        <League
+                          rpc={rpc}
+                          busy={busy}
+                          code={code.trim().toUpperCase()}
+                          resume={(c) => connect("state", c)}
+                        />
+                      </>
+                    ) : (
+                      <p>
+                        Private rooms and ranked play require the arena server.
+                        This edition works offline.
+                      </p>
+                    )}
+                  </>
+                )}
+                {err && <p>{err}</p>}
+              </Modal>
+            )}
+            {note && (
+              <div className="rk-toast" role="status">
+                {note}
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </Wardrobe.Provider>
   );
 }

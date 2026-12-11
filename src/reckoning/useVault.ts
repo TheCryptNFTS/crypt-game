@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from "react";
+import { act, earn, roll, fresh, stamp, type Wallet } from "./soul";
+import { read, save } from "./progress";
+import { offline } from "./visual";
+import type { Match } from "./Battle";
+export type Server = (action: string, more?: any) => Promise<any>;
+export function useVault(rpc: Server, notify: (s: string) => void) {
+  const [info, setInfo] = useState<any>(() => ({
+    v: roll(read("localVault", fresh()), Date.now()),
+    rev: 0,
+  }));
+  const [busy, setBusy] = useState(!offline),
+    [error, warn] = useState(""),
+    [checked, ready] = useState(offline);
+  const ref = useRef(info),
+    lock = useRef(false);
+  const send = (cmd: any) => rpc("soul", { cmd });
+  const put = (next: any) => {
+    if (!next.id && !save("localVault", next.v))
+      notify("Storage unavailable. Keep this tab open.");
+    ref.current = next;
+    setInfo(next);
+  };
+  async function command(c: any, force = false) {
+    if (lock.current && !force) return null;
+    lock.current = true;
+    setBusy(true);
+    warn("");
+    const prev = ref.current;
+    try {
+      const next =
+        prev.id || force
+          ? await send({ ...c, rev: prev.rev })
+          : {
+              v:
+                c.op === "read"
+                  ? roll(prev.v, Date.now())
+                  : act(
+                      prev.v,
+                      c,
+                      Date.now(),
+                      crypto.getRandomValues(new Uint32Array(1))[0],
+                    ),
+              rev: prev.rev + 1,
+            };
+      put(next);
+      return next;
+    } catch (e) {
+      if (!force) {
+        const msg = (e as Error).message;
+        warn(msg);
+        notify(msg);
+        if (prev.id)
+          try {
+            put(await send({ op: "read" }));
+          } catch {}
+      }
+      return null;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (!offline) command({ op: "read" }, true).then(() => ready(true));
+    const t = setInterval(() => {
+      if (!lock.current && ref.current.v.day !== stamp(Date.now()))
+        void command({ op: "read" });
+    }, 30000);
+    return () => clearInterval(t);
+  }, []);
+  async function settle(m: Match, complete: boolean) {
+    const before = ref.current,
+      v = before.v as Wallet;
+    let next: any;
+    if (before.id)
+      next = await command(
+        m.code
+          ? { op: "read" }
+          : { op: "finish", ticket: m.ticket, plans: m.plans },
+      );
+    else {
+      next = {
+        v: earn(v, Date.now(), m.mode, m.d, m.n, complete),
+        rev: before.rev + 1,
+      };
+      put(next);
+    }
+    if (!next) return "Could not confirm rewards. Check your vault.";
+    const w: Wallet = next.v,
+      ds = w.souls - v.souls,
+      dp = w.career - v.career,
+      pack = w.free + w.premium - v.free - v.premium;
+    if (m.mode === "Creator Cup") return "Score submitted · See the cup table";
+    return (
+      [
+        ds > 0 ? "+" + ds + " Souls" : "",
+        dp > 0 ? "+" + dp + " DP" : "",
+        pack > 0 ? "+" + pack + " pack" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") ||
+      (m.mode === "Puzzles"
+        ? "Practice · no repeat rewards"
+        : v.today >= 20
+          ? "Daily Soul limit reached"
+          : "Deploy at least two cards to earn Souls")
+    );
+  }
+  return {
+    v: info.v as Wallet,
+    id: info.id as string | undefined,
+    info,
+    checked,
+    busy,
+    error,
+    command,
+    settle,
+  };
+}
+export type VaultState = ReturnType<typeof useVault>;

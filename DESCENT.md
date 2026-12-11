@@ -1,3 +1,5 @@
+> See [Soulbound](SOULBOUND.md) for the current game, arena and earning rules. The following describes the previous release.
+
 # The Crypt · Descent
 
 Open the game at `/`. The previous Classic game remains at `/classic` with separate saves. This is a playtest build. The standalone HTML includes the main card art, the ten God reverses, music and the solo and shared-device game. The repository build also provides Classic, the remote art archive and an optional arena service.

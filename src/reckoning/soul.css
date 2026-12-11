@@ -1,0 +1,914 @@
+.rk .rk-home {
+  background-color: #100d1e;
+}
+.rk .rk-actions {
+  gap: 7px;
+  align-self: center;
+}
+.rk .rk-headline {
+  padding-bottom: 0;
+}
+.rk .rk-headline p {
+  margin: 0 0 10px;
+}
+.rk .rk-bar {
+  justify-content: space-between;
+}
+.rk .sCoins,
+.rk .sCoins b,
+.rk .wallet {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rk .sCoins b,
+.rk .wallet b {
+  font: bold 14px Keeper;
+  color: #f9d691;
+  gap: 6px;
+  white-space: nowrap;
+}
+.rk .sCoins b:first-child {
+  color: #d6abff;
+}
+.rk .sCoins i,
+.rk .gemStone {
+  display: inline-block;
+  width: 12px;
+  height: 15px;
+  rotate: 26deg;
+  background: linear-gradient(
+    135deg,
+    #fff,
+    #deacff 35%,
+    #9148c2 40%,
+    #b237d3 75%,
+    #ffbbff
+  );
+  border-radius: 7px 0 8px 5px;
+  box-shadow: 0 0 11px #d857ff;
+}
+.rk .harvest {
+  background: linear-gradient(105deg, #32214e, #27173aeb 58%, #2f2056);
+  border-radius: 9px;
+  box-shadow: inset 0 0 18px #bb71ff25;
+  border: 1px solid #b689dd;
+  width: 100%;
+  text-align: left;
+  min-height: 54px;
+  padding: 7px 14px;
+  gap: 12px;
+  color: #f4e2ff;
+}
+.rk .harvest .gemStone {
+  position: relative;
+  width: 20px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  color: white;
+}
+.rk .harvest span:nth-child(2) {
+  flex: 1;
+}
+.rk .harvest b {
+  font: bold 17px Georgia;
+}
+.rk .harvest small {
+  display: block;
+  font: 12px Keeper;
+  color: #dbbfec;
+}
+.rk .rk-hero.hero2 .rk-face {
+  border: 2px solid #fcdd92;
+  box-shadow:
+    0 0 20px #f1ad4f73,
+    0 0 0 3px #190c06;
+}
+.rk .rk-hero.hero2 .rk-face:before {
+  inset: 3%;
+  border: 1px solid #ffd588b9;
+}
+.rk .rk-hero.hero2 .rk-face img {
+  animation: drifting 8s ease-in-out infinite alternate;
+}
+.rk .rk-hero.hero2 .rk-face .rk-label b {
+  font-size: 10.5cqw;
+  letter-spacing: 0.03em;
+}
+.rk .rk-hero.hero2 .rk-face .rk-label:before {
+  content: "✧";
+  display: block;
+  font-size: 8cqw;
+  color: #ffdb8c;
+  line-height: 1;
+}
+.rk .wallet {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 11px 16px;
+  border: 1px solid #a486b75c;
+  background: #211730c0;
+  border-radius: 9px;
+}
+.rk .wallet > b {
+  color: #79e9ff;
+}
+.rk .sb-vault {
+  max-width: 760px;
+  margin: auto;
+}
+.rk .sb-vault :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  border: 1px solid #a699bb77;
+  background: #080b16;
+  color: #ffedce;
+  font: 16px Keeper;
+  padding: 10px;
+  margin: 6px 0;
+  border-radius: 6px;
+}
+.rk .sb-vault label {
+  display: block;
+  font: 14px/1.5 Keeper;
+  margin: 10px 0;
+  color: #cbc3de;
+}
+.rk .vault-tabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 15px 0 19px;
+}
+.rk .vault-tabs button,
+.rk .sb-export button {
+  padding: 8px 11px;
+  background: #101320;
+  border: 1px solid #aaa0d743;
+  border-radius: 8px;
+  color: #e2ddee;
+  font: 600 14px Keeper;
+}
+.rk .vault-tabs button {
+  flex: auto;
+}
+.rk .vault-tabs .sel,
+.rk .chosen {
+  background: linear-gradient(125deg, #442d26, #211629);
+  border-color: #d6a260;
+  color: #ffdfa1;
+  box-shadow: inset 0 1px #ffea9f36;
+}
+.rk .sb-caption {
+  color: #f0ce8f;
+  font: bold 11px Keeper;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.rk .sb-vault h3,
+.rk .prize h3 {
+  font: 26px/1.1 Georgia;
+  color: #ffe5ac;
+  margin: 20px 0 8px;
+}
+.rk .sb-vault p,
+.rk .opening p {
+  font: 15px/1.4 Keeper;
+  color: #d6cfde;
+  margin: 9px 0 15px;
+}
+.rk .sb-banner,
+.rk .sb-tile,
+.rk .sb-vault details {
+  border: 1px solid var(--line);
+  background: linear-gradient(130deg, #1b1b2b, #0a0d16);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+}
+.rk .sb-banner {
+  padding: 26px;
+  background-size: cover;
+  background-position: center 33%;
+  isolation: isolate;
+  box-shadow:
+    inset 0 0 25px #110510,
+    0 10px 27px #0005;
+}
+.rk .sb-banner h3 {
+  font-size: clamp(27px, 4vw, 42px);
+  max-width: 65%;
+  margin-top: 9px;
+}
+.rk .sb-banner p {
+  font-size: 14px;
+  max-width: 60%;
+  margin-bottom: 20px;
+}
+.rk .sb-tile small,
+.rk .sb-foot,
+.rk .prize-row small,
+.rk .sb-export small {
+  display: block;
+  color: #c6bdd9;
+  font: 13px/1.4 Keeper;
+  margin: 6px 0;
+}
+.rk .sb-foot {
+  text-align: center;
+  margin-top: 30px;
+}
+.rk .sb-vault .rk-line,
+.rk .sb-vault .rk-gold {
+  width: 100%;
+  margin: 6px 0;
+}
+.rk .sb-vault .sb-banner .rk-gold {
+  width: auto;
+}
+.rk .sb-vault .sb-tile {
+  display: block;
+  text-align: center;
+}
+.rk .sb-vault .sb-tile b {
+  font: bold 17px Georgia;
+  color: #ffe3ad;
+}
+.rk .sb-vault summary {
+  cursor: pointer;
+  font: bold 15px Keeper;
+  color: #efc885;
+}
+.rk .twin,
+.rk .sb-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.rk .twin .sb-tile {
+  margin: 0;
+  padding: 13px 8px;
+}
+.rk .sb-stats {
+  grid-template-columns: repeat(3, 1fr);
+}
+.rk .spread,
+.rk .miniDeck {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 10px 0;
+}
+.rk .spread button,
+.rk .five button {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.rk .spread .missing {
+  filter: grayscale(0.96);
+  opacity: 0.42;
+}
+.rk .spread b {
+  position: absolute;
+  top: 40%;
+  left: 40%;
+  color: gold;
+}
+.rk .sb-vault .entry,
+.rk .binder,
+.rk .prize-row {
+  padding: 10px 2px;
+  margin: 0;
+  border-bottom: 1px solid #ffe4be26;
+}
+.rk .sb-vault .entry {
+  font-size: 14px;
+  color: #d1c7d6;
+}
+.rk .binder small {
+  color: var(--gold);
+}
+.rk .case {
+  text-align: center;
+  max-width: 420px;
+  margin: auto;
+}
+.rk .case .preview,
+.rk .prize button:first-of-type {
+  width: min(60vw, 29vh, 236px);
+  margin: 10px auto 15px;
+}
+.rk .sb-vault .rk-face.big,
+.rk .opening .rk-face.big {
+  width: 100%;
+  max-height: none;
+  margin: 0;
+}
+.rk .sb-vault .rk-chips,
+.rk .opening .rk-chips,
+.rk .sb-export .rk-chips {
+  justify-content: center;
+  margin: 12px 0;
+  gap: 5px;
+}
+.rk .sb-export {
+  text-align: center;
+}
+.rk .sb-export button {
+  min-height: 35px;
+  padding: 7px;
+  font-size: 13px;
+}
+.rk .task {
+  display: grid;
+  grid-template-columns: 1fr 40px 90px;
+  text-align: left;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 14px;
+}
+.rk .task small {
+  text-align: right;
+}
+.rk .task progress {
+  grid-column: 1/-1;
+  height: 6px;
+}
+.rk .prize-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rk .sb-vault .prize-row button {
+  width: auto;
+}
+.rk .pins {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 18px 0;
+}
+.rk .pins .rk-face {
+  width: 30%;
+  max-width: 132px;
+}
+.rk .miniDeck {
+  grid-template-columns: repeat(6, 1fr);
+}
+.rk .sb-code {
+  display: block;
+  width: 100%;
+  text-align: center;
+  background: #09111e;
+  font: 15px monospace;
+  color: #b6dfff;
+  border: 1px dashed #a9caf37a;
+  border-radius: 8px;
+  padding: 14px 5px;
+}
+.rk .goldReceipt {
+  font: bold 15px Keeper;
+  color: #e6c2ff;
+  padding: 3px;
+}
+.rk .sb-final {
+  display: flex;
+  width: min(100%, 330px);
+  gap: 6px;
+}
+.rk .sb-final button {
+  flex: 1;
+  padding: 10px 4px;
+  font-size: 14px;
+  color: #ebd2ff;
+  border: 1px solid #c2a1ed69;
+  border-radius: 7px;
+  background: #251830;
+}
+.rk .rk-modal:has(.opening) {
+  background: radial-gradient(
+    circle at 50% 29%,
+    #341946,
+    #111121 54%,
+    #090812 83%
+  );
+  border: 1px solid #c8a575;
+}
+.rk .rk-modal:has(.opening) > section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 22px;
+}
+.rk .rk-modal:has(.opening) h2 {
+  font: 12px Keeper;
+  color: #fff0b9;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin: 6px 20px 20px;
+}
+.rk .tomb {
+  display: block;
+  position: relative;
+  width: min(58vw, 31vh, 232px);
+  margin: 14px auto 30px;
+  isolation: isolate;
+  --prize: #bea1ff;
+}
+.rk .sarc {
+  width: 100%;
+  filter: drop-shadow(0 12px 12px #000) drop-shadow(0 0 8px #eead5570);
+}
+.rk .halo,
+.rk .ringSun {
+  width: 160%;
+  aspect-ratio: 1;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+}
+.rk .halo {
+  background: radial-gradient(circle, var(--prize), transparent 64%);
+  opacity: 0.66;
+  filter: blur(15px);
+}
+.rk .ringSun {
+  border: 1px solid var(--prize);
+  mask: radial-gradient(
+    transparent 57%,
+    #000 57%,
+    #000 61%,
+    transparent 61%,
+    #000 65%
+  );
+  background: repeating-conic-gradient(
+    var(--prize) 0 0.4deg,
+    transparent 0.55deg 8deg
+  );
+  animation: sb-roll 35s linear infinite;
+  opacity: 0.54;
+}
+.rk .ringSun:after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border: 3px double currentColor;
+  border-radius: 50%;
+}
+.rk .stoneglow,
+.rk .eyes {
+  filter: drop-shadow(0 0 6px #65ecff);
+  animation: gem 1.7s ease-in-out infinite alternate;
+}
+.rk .chain {
+  position: absolute;
+  top: 49%;
+  left: -5%;
+  width: 110%;
+  display: flex;
+  transform: rotate(-24deg);
+  filter: drop-shadow(0 3px 3px black);
+}
+.rk .chain.c1 {
+  transform: rotate(24deg);
+}
+.rk .chain i {
+  flex: 1;
+  height: 12px;
+  border: 3px solid #dfb874;
+  border-radius: 99px;
+  box-shadow:
+    inset 0 1px white,
+    0 1px #844a20,
+    0 -1px #ffe7a7;
+}
+.rk .chain i:nth-child(even) {
+  transform: scale(1.65, 0.47);
+}
+.rk .awake .chain {
+  translate: -100px 200px;
+  opacity: 0;
+  transition: 0.65s;
+}
+.rk .awake .c1 {
+  translate: 100px -200px;
+}
+.rk .awake .sarc {
+  animation: release 1.12s both;
+}
+.rk .prize {
+  isolation: isolate;
+  position: relative;
+}
+.rk .prize .ringSun,
+.rk .prize .halo {
+  width: 115%;
+  top: 32%;
+  color: var(--prize);
+}
+.rk .prize .sb-caption {
+  color: var(--prize);
+}
+.rk .prize h3 {
+  margin: 0 0 7px;
+}
+.rk .prize button:first-of-type {
+  animation: turnin 0.58s cubic-bezier(0.15, 0.74, 0.24, 1.12) both;
+}
+.rk .five {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 9px;
+  justify-content: center;
+}
+.rk .five button {
+  width: 30%;
+}
+.rk .five small {
+  display: block;
+  font: 12px Keeper;
+  margin-top: 6px;
+}
+.rk .rk-face .engrave {
+  position: absolute;
+  inset: 3%;
+  border: 1px solid var(--hue);
+  border-radius: 5%;
+  box-shadow:
+    0 0 2cqw var(--hue),
+    inset 0 0 7cqw #1209078a;
+  pointer-events: none;
+}
+.rk .rk-face .edLabel {
+  position: absolute;
+  inset: auto 0 16%;
+  font: bold 5cqw Keeper;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--hue);
+  text-shadow: 0 2px 3px #000;
+  text-align: center;
+  z-index: 3;
+}
+.rk .rk-face.big .edLabel {
+  top: 12%;
+  bottom: auto;
+  text-shadow:
+    0 1px 4px black,
+    0 2px 7px black;
+}
+.rk .rk-face[data-rare="true"] {
+  border: 2px solid var(--hue);
+  box-shadow:
+    0 0 1px 1px #fedb82,
+    0 0 19px color-mix(in srgb, var(--hue) 53%, transparent);
+}
+.rk .rk-face[data-rare="true"] .engrave {
+  border: 3px double #ffe093;
+  inset: 2%;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 28%,
+    88% 12%,
+    68% 2%,
+    32% 2%,
+    12% 12%,
+    0 28%,
+    0 73%,
+    12% 92%,
+    36% 98%,
+    64% 98%,
+    88% 92%,
+    100% 73%,
+    100% 100%,
+    0 100%
+  );
+}
+.rk .rk-face[data-rare="true"] .rk-sheen {
+  opacity: 0.52;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+      112deg,
+      transparent 28%,
+      var(--hue) 40%,
+      #fff9 44%,
+      transparent 52%
+    )
+    120% 0/350% 100%;
+  animation: sb-foil 5s ease infinite;
+}
+.rk .rk-face[data-divine="true"] img {
+  animation: drifting 5s ease-in-out infinite alternate;
+}
+.rk .rk-face[data-divine="true"] .engrave {
+  animation: gem 1.5s infinite alternate;
+}
+.rk .grim {
+  width: 120px;
+  display: block;
+  margin: auto;
+  animation: floatGrim 3s infinite alternate ease-in-out;
+}
+.rk.cos0 .rk-face,
+.rk.cos0 .rk-owner img {
+  outline: 1px solid #ff8c35;
+  box-shadow: 0 0 13px #fa551777;
+}
+.rk.cos1 .reverse {
+  filter: grayscale(0.85) contrast(1.28);
+}
+.rk.cos2 .rk-lane {
+  background:
+    linear-gradient(#09385744, #1550ad33),
+    var(--scene) center/cover;
+}
+.rk.cos3 .rk-hero,
+.rk.cos3 .rk-unit {
+  filter: drop-shadow(0 0 10px #73ffffaa);
+}
+.rk.cos4 .rk-owner {
+  border: 1px double #f8d47f;
+  background: linear-gradient(90deg, #582955, #190e20);
+  border-radius: 36px;
+  padding-right: 8px;
+}
+.rk.cos5 .rk-face {
+  outline: 1px solid #c591ff;
+  outline-offset: 1px;
+}
+.rk.cos6 .reverse {
+  outline: 2px double #ffd483;
+  filter: saturate(1.45);
+}
+@keyframes sb-roll {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes sb-foil {
+  0%,
+  20% {
+    background-position: 100% 0;
+  }
+  70%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+@keyframes gem {
+  to {
+    filter: drop-shadow(0 0 13px #b3d8ff) brightness(1.25);
+  }
+}
+@keyframes release {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.87);
+    filter: brightness(2);
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+    filter: brightness(4);
+  }
+}
+@keyframes drifting {
+  to {
+    scale: 1.07;
+    translate: 0 1%;
+  }
+}
+@keyframes floatGrim {
+  to {
+    translate: 0 -6px;
+    rotate: -3deg;
+  }
+}
+@keyframes turnin {
+  from {
+    transform: perspective(600px) rotateY(95deg) scale(0.42);
+  }
+  to {
+    transform: perspective(600px) rotateY(0) scale(1);
+  }
+}
+@media (max-width: 830px) {
+  .rk .coinsTop {
+    position: static;
+    display: flex;
+  }
+  .rk .coinsTop .sCoins {
+    flex-direction: column;
+    gap: 1px;
+    align-items: flex-start;
+  }
+  .rk .coinsTop .sCoins b {
+    font-size: 12px;
+  }
+  .rk .rk-actions {
+    align-self: end;
+    gap: 6px;
+  }
+  .rk .rk-headline {
+    padding-top: 8px;
+  }
+  .rk .rk-headline .signature {
+    width: min(51vw, 24dvh);
+  }
+  .rk .rk-headline p {
+    margin: 0;
+  }
+  .rk .rk-extras {
+    gap: 14px;
+  }
+  .rk .rk-page:has(.sb-vault) {
+    padding-top: 14px;
+  }
+  .rk .rk-page:has(.sb-vault) > h2 {
+    margin: 4px 0;
+    font-size: 30px;
+  }
+  .rk .vault-tabs {
+    gap: 4px;
+  }
+  .rk .vault-tabs button {
+    padding: 8px 7px;
+    font-size: 13px;
+  }
+  .rk .sCoins {
+    gap: 10px;
+  }
+  .rk .sb-banner {
+    padding: 18px;
+  }
+  .rk .rk-actions .journey,
+  .rk .rk-actions .harvest {
+    min-height: 49px;
+    padding: 5px 13px;
+  }
+  .rk .spread,
+  .rk .miniDeck {
+    gap: 4px;
+  }
+  .rk .rk-face .edLabel {
+    font-size: 5.6cqw;
+  }
+}
+@media (max-height: 730px) {
+  .rk .rk-actions {
+    gap: 4px;
+  }
+  .rk .rk-kicker {
+    font-size: 9px;
+  }
+  .rk .rk-home .rk-extras button {
+    font-size: 12px;
+  }
+  .rk .rk-headline .signature {
+    width: 35vw;
+    max-width: 200px;
+  }
+  .rk .rk-headline p {
+    font-size: 13px;
+  }
+  .rk .rk-actions .journey,
+  .rk .rk-actions .harvest {
+    min-height: 44px;
+  }
+  .rk .rk-actions .rk-mainplay,
+  .rk .rk-pair button {
+    height: 44px;
+  }
+  .rk .rk-actions .rk-loadout {
+    min-height: 22px;
+  }
+  .rk .tomb {
+    width: 26vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.rk .fireback > * {
+  display: none;
+}
+.rk .sb-vault > .vault-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.rk .sb-vault > .vault-tabs button {
+  padding-inline: 4px;
+}
+@media (max-width: 490px) {
+  .rk .sb-vault > .vault-tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.rk .sb-vault .rk-face .edLabel {
+  font-size: 5cqw;
+}
+.rk .companions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.rk .companions button.sb-tile {
+  display: block;
+  padding: 6px;
+  margin: 0;
+}
+.rk .companions .grim {
+  width: 90px;
+}
+.rk .rk-owner .grim {
+  width: 36px;
+  height: 36px;
+}
+.rk .sb-embers {
+  position: absolute;
+  inset: -20px -22px;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.rk .sb-embers i {
+  display: block;
+  position: absolute;
+  height: 6px;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 7px 3px var(--prize);
+  animation: sb-flames infinite linear;
+}
+@keyframes sb-flames {
+  0% {
+    opacity: 0;
+    transform: translate(3px, 32px) rotate(14deg) scale(0.1);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-12px, -52px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, -360px) rotate(40deg) scale(0.1);
+  }
+}
+.rk .sb-vault .sb-banner .rk-gold {
+  color: #281407;
+}
+.rk .rk-home .rk-kicker {
+  font-size: 11px;
+}
+.rk .rk-face[data-edition="1"] .engrave {
+  border: 2px solid #7cf5bc;
+}
+.rk .rk-face[data-edition="2"] .engrave {
+  border: 2px double #9dbfff;
+}
+.rk .rk-face[data-edition="3"] .engrave {
+  background: linear-gradient(
+    128deg,
+    #c79aff42,
+    transparent 33%,
+    transparent 67%,
+    #ac7fff5c
+  );
+}
+.rk .rk-face[data-edition="5"] .engrave {
+  background: linear-gradient(transparent 70%, #ff52008c);
+  box-shadow: inset 0 0 6cqw #ff7d41;
+}
+.rk .rk-face[data-edition="7"] .rk-sheen {
+  background-image: linear-gradient(
+    125deg,
+    transparent 27%,
+    #56dcff60,
+    #ffcf6eaa,
+    #ffc8eec2,
+    transparent 65%
+  );
+}
+.rk .rk-face[data-edition="8"] {
+  outline: 2px solid #ffda89;
+  outline-offset: 2px;
+  box-shadow: 0 0 20px #f1a344;
+}
+.rk .rk-face.big .edLabel {
+  top: 9%;
+  font-size: 4.6cqw;
+  letter-spacing: 0.1em;
+  filter: drop-shadow(0 0 4px #000);
+}

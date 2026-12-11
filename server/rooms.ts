@@ -1,3 +1,4 @@
+import { Soulhouse, publicTag } from "./soulhouse";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { cards, validDeck } from "../src/reckoning/catalog";
 import {
@@ -20,23 +21,27 @@ type Room = {
   until: number;
   quit?: number;
   delta?: number[];
+  picks?: Record<string, number>;
 };
 const hex = (n: number) => randomBytes(n).toString("hex");
 const tag = (key: string) =>
   createHash("sha256").update(key).digest("hex").slice(0, 10).toUpperCase();
 type Standing = { wins: number; games: number; houses: number[] };
 export class Arena {
+  house = new Soulhouse();
   month = "";
   table: Record<string, Standing> = {};
   snapshot() {
     return {
       month: this.month,
+      house: this.house.data,
       table: this.table,
       ratings: this.ratings,
       rooms: [...this.rooms],
     };
   }
   restore(data: ReturnType<Arena["snapshot"]>) {
+    if (data.house) this.house.data = data.house;
     this.month = data.month;
     this.table = data.table;
     this.rooms = new Map(data.rooms);
@@ -100,7 +105,33 @@ export class Arena {
     }
     const before = this.rooms.size;
     try {
-      return this.process(x, now);
+      const mapped = this.house.owner(x.key);
+      if (x.action === "soul") {
+        if (typeof x.key !== "string" || !/^[a-f0-9]{48}$/.test(x.key))
+          throw Error("Missing player ID");
+        if (x.cmd?.op === "attach" && mapped !== x.key)
+          throw Error("Already linked");
+        if (
+          x.cmd?.op === "attach" &&
+          [...this.rooms.values()].some(
+            (r) =>
+              r.players.some((p) => p.key === mapped) &&
+              !r.game?.over &&
+              r.quit === undefined,
+          )
+        )
+          throw Error("Leave the current room first");
+        const ratings =
+          x.cmd?.op === "town"
+            ? Object.fromEntries(
+                Object.entries(this.ratings).map(([k, v]) => [publicTag(k), v]),
+              )
+            : {};
+        const res = this.house.handle(mapped, x.cmd, now, ratings);
+        this.dirty = x.cmd.op !== "town";
+        return res;
+      }
+      return this.process({ ...x, key: mapped }, now);
     } finally {
       if (
         before !== this.rooms.size ||
@@ -210,6 +241,26 @@ export class Arena {
     }
     if (!room) throw Error("Room closed");
     const i = room.players.findIndex((p) => p.key === key);
+    if (action === "predict") {
+      if (
+        i >= 0 ||
+        room.ranked ||
+        !room.game ||
+        room.game.round > 3 ||
+        room.quit !== undefined ||
+        ![0, 1].includes(x.side)
+      )
+        throw Error("Pick a side as a spectator in rounds 1–3");
+      room.picks ??= {};
+      if (
+        room.picks[key] !== undefined ||
+        Object.keys(room.picks).length >= 100
+      )
+        throw Error("Predictions closed");
+      room.picks[key] = x.side;
+      this.dirty = true;
+      return { side: x.side };
+    }
     if (action === "watch") {
       const d = room.game;
       if (!d || room.ranked)
@@ -227,6 +278,15 @@ export class Arena {
           })),
         },
         ended: d.over || room.quit !== undefined,
+        pick: room.picks?.[key],
+        round: d.round,
+        canPick:
+          i < 0 &&
+          !d.over &&
+          room.quit === undefined &&
+          d.round <= 3 &&
+          room.picks?.[key] === undefined,
+        badges: this.house.user(tag(key), now).v.observed,
       };
     }
     if (i < 0) throw Error("Room unavailable");
@@ -260,7 +320,27 @@ export class Arena {
         room.game = resolve(g, room.plans as Plan[]);
         room.plans = [null, null];
         room.until = now + 120000;
-        if (room.game.over) this.settle(room);
+        if (room.game.over) {
+          this.settle(room);
+          const verdict = outcome(scores(room.game));
+          for (const [watcher, prediction] of Object.entries(room.picks || {}))
+            if (verdict === (prediction === 0 ? 1 : -1)) {
+              const observer = this.house.user(tag(watcher), now);
+              observer.v.observed++;
+              observer.rev++;
+            }
+          room.players.forEach((p, index) =>
+            this.house.score(
+              p.key,
+              {
+                ...room.game!,
+                sides: [room.game!.sides[index], room.game!.sides[1 - index]],
+              },
+              room.ranked ? "Ranked" : "Private duel",
+              now,
+            ),
+          );
+        }
       }
     }
     const d = room.game;

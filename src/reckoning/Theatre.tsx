@@ -33,7 +33,15 @@ const tiers = [
   [75, "Ascended"],
   [100, "Eternal"],
 ] as const;
-export function Relic({ p, id }: { p: Profile; id: number }) {
+export function Relic({
+  p,
+  id,
+  edition,
+}: {
+  p: Profile;
+  id: number;
+  edition?: number;
+}) {
   const [side, flip] = useState(0),
     [record, toggle] = useState(false);
   const c = cards[id],
@@ -57,6 +65,7 @@ export function Relic({ p, id }: { p: Profile; id: number }) {
           <div className="front">
             <Face
               large
+              edition={edition}
               id={id}
               variant={p.variants[id]}
               token={p.portraits[id]}
@@ -64,7 +73,9 @@ export function Relic({ p, id }: { p: Profile; id: number }) {
             />
           </div>
           <div
-            className="reverse"
+            className={
+              [146, 154, 148].includes(id) ? "reverse fireback" : "reverse"
+            }
             style={{
               backgroundImage:
                 "linear-gradient(#0001,transparent 55%,#030511df),url(" +
@@ -72,6 +83,16 @@ export function Relic({ p, id }: { p: Profile; id: number }) {
                 ")",
               backgroundPosition: g ? (g[1] ? "100% 50%" : "0% 50%") : "center",
               backgroundSize: g ? "100% 100%,200% 100%" : "cover",
+              ...([146, 154, 148].includes(id)
+                ? {
+                    backgroundImage: "url(" + asset("relic/fire.webp") + ")",
+                    backgroundSize: "210% 315%",
+                    backgroundPosition:
+                      "97.9% " +
+                      [1.5, 50, 98.5][[146, 154, 148].indexOf(id)] +
+                      "%",
+                  }
+                : {}),
             }}
           >
             <img alt="The Crypt" src={asset("relic/signature.png")} />

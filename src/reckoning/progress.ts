@@ -32,6 +32,7 @@ export const blank = () => ({
   star: 145,
   day: "",
   dailyScore: 0,
+  winDay: "",
   dailyWins: 0,
   buried: 0,
   claimed: [] as string[],
@@ -79,6 +80,8 @@ export function reward(
   played: number[],
   rating?: number,
 ) {
+  if (mode === "Puzzles" || mode === "Tutorial" || mode === "Pass & play")
+    return { ...p };
   const m = scores(d),
     win = outcome(m) > 0,
     day = today(),
@@ -104,7 +107,8 @@ export function reward(
     dailyScore: daily
       ? Math.max(p.day === day ? p.dailyScore : 0, sum(m[0]))
       : p.dailyScore,
-    dailyWins: p.dailyWins + Number(daily && win),
+    dailyWins: p.dailyWins + Number(daily && win && p.winDay !== day),
+    winDay: daily && win ? day : p.winDay,
     buried: p.buried + Number(d.sides[0].used),
     season: day.slice(0, 7),
     seasonWins: (newSeason ? 0 : p.seasonWins) + Number(win),

@@ -36,3 +36,5 @@ FULL_REPO_*.txt
 FULL_CANON_AUDIT.sh
 .vercel
 asset-review/
+
+/public/crypt-assets/portraits/
