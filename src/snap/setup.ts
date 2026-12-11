@@ -82,6 +82,13 @@ function makePlayer(
     hand[lo] = { ...hand[lo], cost: 1, power: powerForCost(1) };
   }
   const deck = cards.slice(OPENING_HAND);
+  // Keep a second affordable play after the opening 1-drop. Prefer an
+  // existing cheap draw. Some seeded decks contain no second cheap card.
+  if (hand.filter(c => c.cost <= 2).length < 2 && deck.length && deck[0].cost > 2) {
+    const cheap = deck.findIndex(c => c.cost <= 2);
+    if (cheap >= 0) [deck[0], deck[cheap]] = [deck[cheap], deck[0]];
+    else deck[0] = { ...deck[0], cost: 2, power: powerForCost(2) };
+  }
   return {
     player: { seat, deck, hand, energy: 1 },
     nextCursor,

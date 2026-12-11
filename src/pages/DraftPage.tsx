@@ -214,7 +214,7 @@ export default function DraftPage() {
   }, [validation.valid, deck, pool.seed]);
 
   // PLAY: reuse the SAME solo match-start as the Play hub. LiveCryptMatchPage
-  // takes the player's deck via `ownedCardIds` and runs it through the shared
+  // uses explicit limited options ahead of saved constructed decks in the shared
   // createMatchFromDecks path — no forked match logic.
   if (playing) {
     return (
@@ -238,7 +238,7 @@ export default function DraftPage() {
             Limited run · seed {pool.seed}
           </span>
         </div>
-        <LiveCryptMatchPage ownedCardIds={deck} />
+        <LiveCryptMatchPage localMatchOptions={{ p1Deck: deck, p1CommanderId: pickLimitedCommander(deck) }} />
       </div>
     );
   }

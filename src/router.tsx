@@ -11,6 +11,7 @@ import { OnboardingGate } from "./components/OnboardingGate";
 // chrome-less routes (/, /tutorial, /onboarding) get their own Suspense boundary.
 import SplashLoginPage from "./pages/SplashLoginPage";
 
+const Reckoning = lazy(() => import("./reckoning/Reckoning"));
 const TutorialPage = lazy(() => import("./pages/TutorialPage"));
 const OnboardingPage = lazy(() => import("./pages/OnboardingPage"));
 const HelpPage = lazy(() => import("./pages/HelpPage"));
@@ -51,16 +52,16 @@ const onboardingElement = (
 );
 
 /**
- * The app's real router (the previously-missing "app entry"). Splash, onboarding,
+ * Reckoning is the entry point. Classic splash, onboarding,
  * and the forced tutorial live OUTSIDE the chrome; everything else hangs off the
  * shared AppShell. The newcomer-complexity gate is enforced HERE, at the router
  * level: the advanced surfaces (deck forge, full collection, Reliquary/shop,
  * marketplace) are wrapped in <OnboardingGate>, which bounces an un-onboarded
- * pilot back into the tutorial. Play + the tutorial are the only surfaces a
- * brand-new player can reach.
+ * Classic pilot back into the tutorial. Reckoning has its own progression.
  */
 export const router = createBrowserRouter([
-  { path: "/", element: <SplashLoginPage /> },
+  { path: "/", element: <Suspense fallback={<CryptRouteFallback />}><Reckoning /></Suspense> },
+  { path: "/classic", element: <SplashLoginPage /> },
   { path: "/onboarding", element: onboardingElement },
   // /replay DELETED (teardown §11, director ruling): a replay viewer with no
   // producer — nothing in the app ever minted a replay code. The replay codec

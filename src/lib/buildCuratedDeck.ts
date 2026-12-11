@@ -182,6 +182,22 @@ function cardScore(card: Card, faction: string): number {
   );
 }
 
+// Reciprocal trades between the starter lists reduce the density of stacked
+// Guard buffs and let the Oracle survive to use the extra draw selection.
+// The trades only apply to generated starters. Never rewrite a saved deck.
+const starterSwaps: Record<string, Record<string, string>> = {};
+for (const [left, right, from, to] of [
+ ["cmd_stone_warden","cmd_silver_oracle",[1035,992,3015,1719,5284,1780],[2431,1126,5778,5648,1653,3354]],
+ ["cmd_bronze_raider","cmd_iron_warlord",[1359,3520,983],[3779,4935,6250]]
+] as const) {
+  starterSwaps[left] = {};
+  starterSwaps[right] = {};
+  from.forEach((id, i) => {
+    starterSwaps[left]["tcg_" + id] = "tcg_" + to[i];
+    starterSwaps[right]["tcg_" + to[i]] = "tcg_" + id;
+  });
+}
+
 export function buildCuratedDeck(commanderId: string): string[] {
   const spec = COMMANDER_SPECS[commanderId as keyof typeof COMMANDER_SPECS];
 
@@ -306,5 +322,8 @@ export function buildCuratedDeck(commanderId: string): string[] {
   const dominant = dominantFaction(deck.slice(0, nonSpellTarget), factionOf);
   const spells = selectSafeSpells(spellSlots, dominant);
 
-  return [...deck.slice(0, nonSpellTarget), ...spells].slice(0, deckSize);
+  return [...deck.slice(0, nonSpellTarget), ...spells].slice(0, deckSize).map(id => {
+    const sub = starterSwaps[commanderId]?.[id];
+    return sub && !isCardDisabled(sub) && !deck.includes(sub) ? sub : id;
+  });
 }

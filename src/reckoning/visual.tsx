@@ -1,0 +1,171 @@
+import React, { useRef } from "react";
+import units from "../data/curatedCoreSetV2.json";
+import assets from "../data/openseaAssetsSlim.json";
+import { cards, colours, factions, effects } from "./catalog";
+export const archive = assets.cards;
+const byToken = new Map(assets.cards.map((c) => [String(c.tokenId), c]));
+export const pictures = units.units.map((u) =>
+  byToken.get(String(u.sourceTokenId))!,
+);
+const embedded = (globalThis as any).cryptFiles as
+  Record<string, string> | undefined;
+export const offline = !!embedded;
+export const asset = (name: string) =>
+  embedded?.[name] || "/crypt-assets/" + name;
+export const art = (id: number) =>
+  embedded?.[id] || pictures[id]?.imageUrl || asset("card-back.jpg");
+const paths = {
+  play: "M3 3l4 1 14 14-3 3L4 7z M14 20l6-6M21 3l-4 1-4 4 3 3 4-4zM4 14l6 6M3 18l4-4 3 3-4 4z",
+  collection: "M7 5l12-2 2 15-12 2zM4 7l-2 1 2 14 9-1M11 11l3-4 3 3-2 4z",
+  decks: "M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5",
+  rewards: "M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 6-2 12 8C18-2 22 8 12 8",
+  profile: "M20 21a8 8 0 0 0-16 0M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  sound: "M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 4q8 8 0 16",
+  mute: "M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 1-1 2M12 17v.3",
+  moon: "M19 15A9 9 0 0 1 9 4a9 9 0 1 0 10 11zM17 2v7m-3-4h6",
+  grave: "M3 21h18M6 21V9a6 6 0 1 1 12 0v12M12 7v9M9 10h6",
+  back: "M20 12H4m7-7-7 7 7 7",
+  undo: "M3 5v6h6M4 10q11-12 17 2 0 9-13 7",
+  next: "M4 12h16m-7-7 7 7-7 7",
+  close: "M5 5l14 14M19 5 5 19",
+  history: "M2 10a10 10 0 1 1 2 9M2 4v6h6M12 6v6l4 3",
+  rank: "M7 4h10v6a5 5 0 0 1-10 0zM7 6H3q0 7 5 6M17 6h4q0 7-5 6M12 15v5M8 20h8",
+  gem: "M12 2l7 10-7 10-7-10zM5 12h14M12 2v20",
+  star: "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z",
+};
+export function Icon({ name, size = 21 }: { name: string; size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={(paths as any)[name]} />
+    </svg>
+  );
+}
+export function portrait(id: number, token?: string, variant = false) {
+  const c = cards[id];
+  return (
+    (!offline && token && byToken.get(token)?.imageUrl) ||
+    art(variant && c.f < 5 ? 36 * c.f + 29 + ((id % 29) % 7) : c.art)
+  );
+}
+export function Face({
+  id,
+  large = false,
+  lazy = false,
+  mastery = 0,
+  variant = false,
+  token,
+}: {
+  token?: string;
+  id: number;
+  large?: boolean;
+  lazy?: boolean;
+  mastery?: number;
+  variant?: boolean;
+}) {
+  const c = cards[id],
+    ref = useRef<HTMLDivElement>(null);
+
+  const tilt = (e: React.PointerEvent) => {
+    if (!large) return;
+    const box = e.currentTarget.getBoundingClientRect(),
+      x = (e.clientX - box.left) / box.width,
+      y = (e.clientY - box.top) / box.height;
+    const el = ref.current!;
+    el.style.transform =
+      "perspective(750px) rotateY(" +
+      (x - 0.5) * 26 +
+      "deg) rotateX(" +
+      (0.5 - y) * 24 +
+      "deg)";
+    el.style.setProperty("--light", x * 100 + "%");
+  };
+  return (
+    <div
+      ref={ref}
+      className={
+        "rk-face tier" +
+        c.rarity +
+        (large ? " big" : "") +
+        (mastery >= 5 ? " foil" : "")
+      }
+      style={{ "--hue": colours[c.f] } as React.CSSProperties}
+      onPointerMove={tilt}
+      onPointerLeave={() => {
+        if (ref.current) ref.current.style.transform = "";
+      }}
+    >
+      <img
+        draggable={false}
+        loading={lazy ? "lazy" : "eager"}
+        decoding="async"
+        src={portrait(id, token, variant)}
+        alt=""
+        onError={(e) => {
+          if (!e.currentTarget.src.endsWith("card-back.jpg"))
+            e.currentTarget.src = asset("card-back.jpg");
+        }}
+      />
+      <div className="rk-sheen" />
+      <span className="rk-cost">{c.cost}</span>
+      <span className="rk-power">{c.power}</span>
+      <div className="rk-label">
+        <b>{c.name}</b>
+        {large && (
+          <small>
+            {factions[c.f]} ·{" "}
+            {["Common", "Rare", "Epic", "Legendary", "Mythic"][c.rarity]}
+          </small>
+        )}
+      </div>
+    </div>
+  );
+}
+export const textOf = (id: number) => effects[cards[id].effect];
+let ac: AudioContext | undefined;
+export function chime(on: boolean, event = "tap") {
+  if (!on) return;
+  try {
+    ac ??= new AudioContext();
+    if (ac.state === "suspended") void ac.resume();
+    const melody =
+      event === "win"
+        ? [196, 294, 392, 494, 587]
+        : event === "grave"
+          ? [165, 110, 82]
+          : event === "lose"
+            ? [220, 165, 110]
+            : event === "lock"
+              ? [110, 220, 330]
+              : event === "rise"
+                ? [147, 220, 294, 440]
+                : [392];
+    melody.forEach((f, i) => {
+      const ctx = ac!,
+        t = ctx.currentTime + i * 0.084,
+        osc = ctx.createOscillator(),
+        amp = ctx.createGain();
+      osc.type = i % 2 ? "triangle" : "sine";
+      osc.frequency.value = f;
+      osc.connect(amp);
+      amp.connect(ctx.destination);
+      amp.gain.setValueAtTime(0.0001, t);
+      amp.gain.exponentialRampToValueAtTime(0.083, t + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      osc.start(t);
+      osc.stop(t + 0.58);
+    });
+    if (event !== "tap")
+      navigator.vibrate?.(event === "win" ? [22, 30, 50] : 16);
+  } catch {}
+}

@@ -58,6 +58,7 @@ function resolveP1Commander() {
 export type LocalMatchOptions = {
   /** Force P1's deck to this exact card-id list (the curated starter deck). */
   p1Deck?: string[];
+  p1CommanderId?: string;
   /** Tutorial easy-mode: start the opponent nexus low so a newcomer can win. */
   opponentNexusHealth?: number;
   /** Pin the AI difficulty for this match, overriding the player's global
@@ -100,8 +101,8 @@ const NEWCOMER_PLAYER_NEXUS = 25;
 // deterministic shuffle seed; `instanceKey` is purely the view-layer reset id.
 let matchInstanceCounter = 0;
 
-function makeInitialMatch(ownedCardIds?: string[], options?: LocalMatchOptions) {
-  const p1Commander = resolveP1Commander();
+export function makeInitialMatch(ownedCardIds?: string[], options?: LocalMatchOptions) {
+  const p1Commander = allCommanders.find(c => c.id === options?.p1CommanderId) ?? resolveP1Commander();
   // The opponent plays the faction-coherent DEMO (Bronze) deck (buildPlayerDeck()),
   // so pair it with the curated Bronze commander too — otherwise the opponent's
   // identity never fires and its Bronze deck reads as a flat pile. This makes the
@@ -162,7 +163,8 @@ function makeInitialMatch(ownedCardIds?: string[], options?: LocalMatchOptions) 
       // meaningful, but no archetype-threshold depth or response stack to learn.
       rules: CORE_RULESET
     });
-  } catch {
+  } catch (error) {
+    if (options?.p1CommanderId) throw error; // Never silently swap a sealed deck.
     match = createMatchFromDecks({
       p1: { commanderId: p1Commander.id, deck: buildPlayerDeck(ownedCardIds).deck },
       p2: { commanderId: p2Commander.id, deck: p2Deck },

@@ -30,7 +30,8 @@ import { allPlayableCards, getPlayableCardById } from "../engine/cards";
 import { allCommanders } from "../engine/commanders";
 import { createMatchFromDecks } from "../engine/createMatchFromDecks";
 import { applyAction, autoPickOption, Action, GameEvent } from "../engine/reducer";
-import { MatchState, BASE_MAX_ENERGY, STARTING_NEXUS_HEALTH, PlayerId } from "../engine/state";
+import { buildCuratedDeck } from "../lib/buildCuratedDeck";
+import { CORE_RULESET, MatchState, BASE_MAX_ENERGY, STARTING_NEXUS_HEALTH, PlayerId } from "../engine/state";
 import { planP2Plays, planP2Combat, type AiAction } from "../game-ui/cryptMatchAI";
 import { compileAbility } from "../engine/abilityCompiler";
 import { Faction } from "../types/faction";
@@ -38,6 +39,7 @@ import { Faction } from "../types/faction";
 // ---------------------------------------------------------------------------
 // Config (env-overridable; deterministic defaults).
 // ---------------------------------------------------------------------------
+const curated = process.env.CURATED_STARTERS === "1";
 const N = clampInt(process.env.PLAYTEST_N, 300, 1, 100000);
 const MAX_TURNS = clampInt(process.env.PLAYTEST_MAXTURNS, 60, 4, 400);
 const DECK_SIZE = 30;
@@ -116,6 +118,11 @@ const DECK_CACHE = new Map<string, string[]>();
 function buildFactionDeck(faction: Faction): string[] {
   const cached = DECK_CACHE.get(faction);
   if (cached) return cached;
+  if (curated) {
+    const deck = buildCuratedDeck(FACTION_COMMANDER.find(x => x.faction === faction)!.commanderId);
+    DECK_CACHE.set(faction, deck);
+    return deck;
+  }
 
   const pool = (allPlayableCards as any[]).filter(
     (c) => c.faction === faction && c.disabled !== true
@@ -274,7 +281,7 @@ function runMatch(
     openingHandSize: OPENING_HAND,
     // Mirror live play: faction identities are ON in solo + server matches, so
     // the balance report must measure the same conditions the player sees.
-    rules: { factionIdentities: true },
+    rules: curated ? CORE_RULESET : { factionIdentities: true },
   });
   match.activePlayer = firstPlayer;
   match.turn = match.turn ?? 1;
@@ -677,10 +684,10 @@ function run() {
       poolPlayableCards: poolPlayable,
       poolTotalCards: (allPlayableCards as any[]).length,
       factionsTested: FACTION_COMMANDER.map((f) => f.label),
-      baseline: true,
-      note:
-        "BASELINE on the pool present at run time. A parallel agent is expanding the " +
-        "card pool; re-run `npm run dev:playtest` after that lands to refresh every metric.",
+      baseline: !curated,
+      note: curated
+        ? "Classic starter decks using the Core rules. Both seats are automated."
+        : "Baseline using the generated faction pools.",
     },
     matchLength: {
       avgTurns,
@@ -739,7 +746,7 @@ function run() {
     flags,
   };
 
-  const outDir = resolve(process.cwd(), "asset-review/playtest");
+  const outDir = resolve(process.cwd(), curated ? "asset-review/starters" : "asset-review/playtest");
   mkdirSync(outDir, { recursive: true });
   const jsonPath = resolve(outDir, "playtest-report.json");
   const mdPath = resolve(outDir, "playtest-summary.md");
@@ -747,7 +754,7 @@ function run() {
   writeFileSync(mdPath, toMarkdown(report));
 
   // ---- stdout ----
-  console.log("\n=== CRYPT TCG — INSTRUMENTED PLAYTEST REPORT (BASELINE) ===");
+  console.log(`\n=== CRYPT TCG — INSTRUMENTED PLAYTEST REPORT (${curated ? "STARTERS" : "BASELINE"}) ===`);
   console.log(`matches=${N} maxTurns=${MAX_TURNS} pool=${poolPlayable} playable cards`);
   console.log(`generatedAt=${startedAt}\n`);
 
@@ -798,7 +805,7 @@ function run() {
 
 function toMarkdown(r: any): string {
   const lines: string[] = [];
-  lines.push(`# CRYPT TCG — Playtest Report (BASELINE)`);
+  lines.push(`# CRYPT TCG — Playtest Report (${curated ? "STARTERS" : "BASELINE"})`);
   lines.push("");
   lines.push(`Generated: ${r.meta.generatedAt}`);
   lines.push("");

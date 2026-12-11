@@ -52,7 +52,7 @@ export default function AppShell() {
       <header className="crypt-app-chrome shrink-0" aria-label="CRYPT">
         <div className="relative flex items-center justify-center px-4 py-3 md:px-8 md:py-3.5">
           <NavLink
-            to="/home"
+            to="/"
             className="crypt-brand-lockup flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-crypt-ice)]"
           >
             {/* Brand mark = the local gold CRYPT sigil (public/icon.svg), not the

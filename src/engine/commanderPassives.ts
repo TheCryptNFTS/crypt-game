@@ -88,7 +88,11 @@ export function commanderOnUnitSummon(state: MatchState, controller: PlayerId, u
       // Raid: cheap bodies you summon strike the turn they arrive (Rush),
       // turning a wide aggressive board into reach THROUGH COMBAT — never
       // direct nexus burn (locked no-burn constraint).
-      if (cardCost(unit.cardId) <= 3) grantKeyword(unit, "RUSH");
+      if (cardCost(unit.cardId) <= 3) {
+        grantKeyword(unit, "RUSH");
+        // Setup sets sickness from printed text before commander passives run.
+        unit.summoningSick = false;
+      }
       break;
     }
     default:

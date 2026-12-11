@@ -114,7 +114,9 @@
     "dev:legendary": "tsx src/dev/runLegendaryCombatProof.ts",
     "dev:expert-regression": "tsx src/dev/runFullExpertRegression.ts",
     "dev:lore-audit": "tsx src/dev/runLoreAudit.ts",
-    "dev:aaa-audit": "tsx src/dev/runAAAReadinessAudit.ts"
+    "dev:aaa-audit": "tsx src/dev/runAAAReadinessAudit.ts",
+    "arena": "node --import tsx server/reckoning.ts",
+    "balance": "node --import tsx scripts/reckoning-balance.ts"
   },
   "keywords": [],
   "author": "",

@@ -169,15 +169,11 @@ export function TutorialCoach({ turn, activePlayer, boardCount, mulliganActive, 
       role="note"
       aria-live="polite"
       style={{
-        // Tall screens: anchored over the ENEMY zone (top), never the hand dock
-        // (teardown §3: a bottom card covered the cards "play" told you to tap).
-        // Short screens (natural-scroll): bottom-anchor above the nav dock so the
-        // coach rides next to the hand/lanes the step points at — which are below
-        // the fold up top here.
-        position: "fixed",
-        left: "50%",
-        ...(shortViewport ? { bottom: 92 } : { top: 178 }),
-        transform: "translateX(-50%)",
+        position: shortViewport ? "relative" : "fixed",
+        left: shortViewport ? "auto" : "50%",
+        top: shortViewport ? undefined : 178,
+        margin: shortViewport ? "8px auto" : undefined,
+        transform: shortViewport ? undefined : "translateX(-50%)",
         zIndex: 60,
         maxWidth: 460,
         width: "calc(100% - 32px)",
