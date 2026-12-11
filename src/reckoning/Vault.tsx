@@ -878,7 +878,7 @@ export function Vault({
               ["Daily victory", +v.first, 1, "50 Souls"],
               ["Daily Trial", +v.trial, 1, "50 Souls"],
               ["Weekly wins", v.victories, 5, "200 Souls"],
-              ["Weekly Burials", v.burials, 3, "25 Shards"],
+              ["Weekly Burials", v.burials, 3, "10 Shards"],
               ["Free pack", v.count % 5, 5, "1 pack"],
             ].map(([title, n, total, award]) => (
               <div className="task" key={title}>
@@ -962,7 +962,7 @@ export function Vault({
       )}
       {panel === "Shop" && (
         <>
-          <Concept />
+          <Concept state={state} />
           <h3>The forge</h3>
           <p>
             Use earned Souls to craft the exact edition you want in your album.

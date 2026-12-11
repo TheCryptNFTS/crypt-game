@@ -1,0 +1,453 @@
+.rk .kc-crop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+.rk .kc-crop > span {
+  position: absolute;
+  display: block;
+  top: 50%;
+  left: 50%;
+  width: 102cqmax;
+  height: 102cqmax;
+  transform: translate(-50%, -50%);
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
+}
+.rk .rk-owner > .kc-crop,
+.rk .kc-coach > .kc-crop,
+.rk .kc-grim > .kc-crop {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #c3985f;
+  flex: none;
+}
+.rk .kc-grim > .kc-crop {
+  width: 92px;
+  height: 92px;
+  margin: auto;
+}
+.rk .kc-coach {
+  display: flex;
+  align-items: center;
+  max-width: 375px;
+  gap: 10px;
+  padding: 10px;
+  line-height: 1.4;
+  font-size: 15px;
+  color: #ffedc7;
+}
+.rk .kc-card {
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 0.735;
+  border-radius: 7%/5%;
+  background: #110e1c;
+  width: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow:
+    0 0 0 2px #2f2015,
+    0 7px 25px #050206ca,
+    0 0 24px color-mix(in srgb, var(--ink) 32%, transparent);
+  border: 2px solid #edbd76;
+}
+.rk .kc-card .kc-crop > span {
+  animation: kc-float 6s ease-in-out infinite alternate;
+}
+.rk .kc-card:before,
+.rk .kc-card:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    175deg,
+    #0704124a,
+    transparent 26% 49%,
+    #07050fd6 76%,
+    #070510 104%
+  );
+  box-shadow: inset 0 0 10cqw #100b14;
+}
+.rk .kc-card:after {
+  z-index: 3;
+  background: linear-gradient(
+      115deg,
+      transparent 41%,
+      #fff3b823 48%,
+      #fff9d170 50%,
+      transparent 59%
+    )
+    no-repeat;
+  background-size: 450% 150%;
+  animation: kc-lustre 7s infinite;
+}
+.rk .kc-card.asc:after {
+  animation-duration: 3s;
+  mix-blend-mode: screen;
+}
+.rk .kc-card.asc {
+  border-color: #fff3ad;
+  box-shadow:
+    0 0 0 2px #e79730,
+    0 0 26px #ffc53990;
+}
+.rk .kc-trim {
+  position: absolute;
+  inset: 3%;
+  border: 1px solid #ffde9999;
+  border-radius: 5%;
+  z-index: 2;
+}
+.rk .kc-card .kc-star {
+  position: absolute;
+  color: #ffe8a4;
+  font-size: 10cqw;
+  right: 6%;
+  top: 2%;
+  text-shadow: 0 0 6px #110c08;
+  z-index: 2;
+}
+.rk .kc-card > div {
+  position: absolute;
+  bottom: 7%;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  text-align: center;
+  color: #fff5d6;
+  text-shadow: 0 2px 6px #000;
+}
+.rk .kc-card > div b {
+  font: small-caps bold 16cqw/1 Georgia;
+  display: block;
+}
+.rk .kc-card > div small,
+.rk .kc-card > div span {
+  font: 700 5cqw Keeper;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #ffdf9d;
+}
+.rk .kc-card > div span {
+  display: none;
+}
+.rk .kc-card > div small {
+  font-size: 5.6cqw;
+  letter-spacing: 0.1em;
+  display: block;
+}
+.rk .kc-enter {
+  color: #ffe3a0;
+  text-shadow: 0 1px 4px black;
+  font-weight: bold;
+}
+.rk .kc {
+  max-width: 940px;
+  margin: auto;
+  text-align: center;
+  padding: 16px 20px 55px;
+  background: radial-gradient(
+    ellipse 50% 50% at 34% 30%,
+    color-mix(in srgb, var(--ink) 23%, transparent),
+    transparent
+  );
+  min-height: 100%;
+}
+.rk .kc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffd789;
+  font-size: 14px;
+}
+.rk .kc-head button {
+  color: #fff1d5;
+  padding: 9px 0;
+}
+.rk .kc-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 20px;
+  margin: 16px 0;
+}
+.rk .kc-art {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+}
+.rk .kc-art > button:not(.kc-flip) {
+  color: #f6d497;
+  font: 36px Georgia;
+  padding: 15px 10px;
+}
+.rk .kc-flip {
+  display: block;
+  width: min(68%, 32vh);
+  padding: 0;
+}
+.rk .kc-flip .kc-card {
+  animation: kc-turn 0.5s both;
+}
+.rk .kc-info {
+  max-width: 400px;
+  margin: auto;
+  display: grid;
+  gap: 9px;
+}
+.rk .kc-info h2 {
+  font-size: clamp(27px, 4vw, 46px);
+  margin: 0;
+}
+.rk .kc-info p,
+.rk .kc details p {
+  font: 15px/1.4 Keeper;
+  color: #d5d1d2;
+  margin: 2px auto;
+}
+.rk .kc .kc-quote {
+  font: italic 19px Georgia;
+  color: #ffe6ac;
+  line-height: 1.22;
+}
+.rk .kc-line {
+  border-block: 1px solid #ffd47838;
+  padding: 8px;
+  color: #e6d6b8;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.rk .kc-list {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  margin: 10px auto 20px;
+}
+.rk .kc-list button {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #b89962a8;
+  opacity: 0.75;
+  padding: 0;
+}
+.rk .kc-list button[aria-pressed="true"] {
+  outline: 2px solid #ffe392;
+  box-shadow: 0 0 18px var(--ink);
+  opacity: 1;
+}
+.rk .kc-list button > span:nth-child(2) {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  color: #ffe29b;
+  text-shadow: 0 2px 4px black;
+}
+.rk .kc details {
+  padding: 14px 8px;
+  border: 1px solid #ffe09333;
+  border-radius: 12px;
+  background: #0e0f19;
+}
+.rk .kc summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #fcd58a;
+}
+.rk .kc details p {
+  max-width: 550px;
+  margin-block: 12px;
+}
+.rk .kc .kc-status {
+  color: #88e7c9;
+}
+.rk .ward-btn {
+  border-radius: 10px;
+  font-size: 13px;
+  background: linear-gradient(#6a3883, #25173f);
+  border: 1px solid #eac5ff;
+  color: #fff3c4;
+  box-shadow: 0 0 12px #d259f679;
+  align-self: stretch;
+  min-width: 0;
+  padding: 3px;
+}
+.rk .rk-unit .kc-burst {
+  position: absolute;
+  inset: 0;
+  animation: kc-burst 0.74s both;
+  pointer-events: none;
+}
+.rk .rk-unit .kc-burst i {
+  left: 49%;
+  top: 0;
+  height: 50%;
+  width: 2%;
+  transform-origin: 50% 100%;
+  background: linear-gradient(white, var(--ink), transparent 84%);
+}
+@keyframes kc-burst {
+  0% {
+    opacity: 0;
+    scale: 0.1;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.8;
+    rotate: 18deg;
+  }
+}
+@keyframes kc-turn {
+  from {
+    transform: perspective(500px) rotateY(74deg);
+    opacity: 0.24;
+  }
+}
+@keyframes kc-float {
+  to {
+    transform: translate(-50%, -50%) scale(1.045);
+  }
+}
+@keyframes kc-lustre {
+  0%,
+  55% {
+    background-position: 100% 0;
+  }
+  90%,
+  100% {
+    background-position: 0 100%;
+  }
+}
+@media (max-width: 660px) {
+  .rk .kc {
+    padding: 7px 15px 24px;
+    background-position: center top;
+  }
+  .rk .kc-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 10px 0;
+  }
+  .rk .kc-flip {
+    width: min(42vw, 20vh);
+  }
+  .rk .kc-art {
+    gap: 18px;
+  }
+  .rk .kc-info {
+    gap: 5px;
+  }
+  .rk .kc-info p {
+    font-size: 14px;
+  }
+  .rk .kc-info .rk-link {
+    min-height: 28px;
+  }
+  .rk .kc-list {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .rk .kc-head {
+    font-size: 13px;
+  }
+  .rk .kc-info .sb-caption,
+  .rk .kc-info h2 {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk .kc-card:after,
+  .rk .kc-card .kc-crop > span,
+  .rk .kc-flip .kc-card,
+  .rk .rk-unit .kc-burst {
+    animation: none;
+  }
+  .rk .rk-unit .kc-burst {
+    display: none;
+  }
+}
+.rk.cos7 .rk-hand .rk-face {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(#191326, #191326) padding-box,
+    repeating-conic-gradient(
+        #290e61,
+        #9a46e2 18deg,
+        #ffc96b 51deg,
+        #fff 60deg,
+        #341071 85deg
+      )
+      border-box;
+  box-shadow: 0 0 10px #ad71ff8c;
+}
+.rk.cos7 .rk-hand .rk-face:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      130deg,
+      transparent 36%,
+      #8ad1ff61 44%,
+      #fff9 50%,
+      #fb457e54 57%,
+      transparent 64%
+    )
+    150% 0 / 300% 100%;
+  pointer-events: none;
+  animation: kc-foil 4s infinite;
+}
+@keyframes kc-foil {
+  0% {
+    background-position: 150% 0;
+  }
+  65%,
+  100% {
+    background-position: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk.cos7 .rk-hand .rk-face:after {
+    animation: none;
+  }
+}
+.rk .bluff .rk-chips {
+  justify-content: center;
+  margin: 8px 0;
+}
+.rk .rk-unit .kc-burst svg {
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  background: none;
+  fill: none;
+  stroke: #fff8e8;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px var(--ink));
+  z-index: 1;
+}
+.rk .kc-burst path {
+  stroke-dasharray: 1;
+  animation: kc-trace 0.43s ease-out both;
+}
+@keyframes kc-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

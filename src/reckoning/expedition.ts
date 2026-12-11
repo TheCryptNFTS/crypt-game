@@ -159,10 +159,37 @@ export const puzzles = [
     "After the storm",
     "The enemy is passing. Find a way past two overwhelming forces.",
   ],
+  [
+    "Read the grave",
+    "They left the centre. The left is full. Ward the right to help Echo win.",
+  ],
 ];
 export function puzzle(index: number) {
   const d = start(daySeed("vault" + index), deckFor(0), deckFor(4));
   d.round = 6;
+  if (index === 3) {
+    const [a, b] = d.sides;
+    a.hand = b.hand = a.deck = b.deck = [];
+    const unit = (id: number, n: number) => ({
+      id,
+      t: 1,
+      extra: n - cards[id].power,
+      muted: true,
+    });
+    a.lanes = [[unit(5, 8)], [], []];
+    b.lanes = [
+      [unit(116, 1), unit(117, 1), unit(118, 1), unit(119, 1)],
+      [unit(121, 9)],
+      [],
+    ];
+    a.used = b.used = true;
+    a.origin = 0;
+    b.origin = 1;
+    a.grave = { unit: { id: 4, t: 2 }, to: 2, from: 0 };
+    b.grave = { unit: unit(122, 9), to: 2, from: 1 };
+    d.sites = [29, 29, 29];
+    return d;
+  }
   d.sites = [
     [2, 29, 18],
     [29, 2, 0],

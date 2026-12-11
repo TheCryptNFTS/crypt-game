@@ -23,7 +23,7 @@ export const tones = [
   "#f4e388",
   "#ffd1a0",
 ];
-export const costs = [5, 10, 20, 40, 90, 180, 350, 600, 900];
+export const costs = [10, 15, 25, 40, 90, 180, 350, 600, 900];
 export const orders = ["Embers", "Eclipse", "Ivory", "Tempest"];
 export const keepers = [
   "Grim",
@@ -50,7 +50,7 @@ export const boons = [
   "25 Shards",
   "Season border",
   "Premium pack",
-  "100 Shards",
+  "40 Shards",
   "Season back",
   "Relic God",
 ];
@@ -80,6 +80,12 @@ export type Wallet = {
   dp: number;
   shards: number;
   career: number;
+  bound?: number[];
+  awakened?: number[];
+  unmasked?: number[];
+  foilTrial?: boolean;
+  crowns?: string[];
+  guide?: number;
   earnedToday?: number;
   seals?: number[];
   illuminated?: number[];
@@ -173,6 +179,7 @@ export function fresh(now = Date.now()): Wallet {
 export function roll(old: Wallet, now: number): Wallet {
   const v = structuredClone(old),
     { season, week, day } = calendar(now);
+  if (v.crowns === undefined && v.dp >= 500) v.crowns = [v.season];
   if (v.season !== season)
     Object.assign(v, { season, dp: 0, seasonWins: 0, claimed: [], points: 0 });
   if (v.week !== week)
@@ -212,6 +219,15 @@ export function pay(v: Wallet, souls: number, dp: number, why: string) {
   v.earnedToday = (v.earnedToday || 0) + dp;
   v.souls += souls;
   v.dp += dp;
+  if (
+    v.dp >= 500 &&
+    dp > 0 &&
+    !v.crowns?.includes(v.season) &&
+    (v.crowns?.length || 0) < 12
+  ) {
+    (v.crowns ??= []).push(v.season);
+    log(v, "Crown earned · Awaken a Keeper");
+  }
   v.career += dp;
   log(v, why + " · +" + souls + " Souls · +" + dp + " DP");
 }
@@ -253,7 +269,7 @@ export function earn(
       win &&
       Number.isInteger(n) &&
       n! >= 0 &&
-      n! < 3 &&
+      n! < 4 &&
       !v.puzzles.includes(n!)
     ) {
       v.puzzles.push(n!);
@@ -268,6 +284,7 @@ export function earn(
   )
     return v;
   v.today++;
+  delete v.foilTrial;
   v.count++;
   v.weekly++;
   pay(v, win ? 20 : 10, win ? 10 : 5, win ? "Victory" : "Duel");
@@ -315,8 +332,8 @@ export function earn(
     }
   }
   if (d.sides[0].used && ++v.burials === 3) {
-    v.shards += 25;
-    log(v, "Three weekly Burials · +25 Shards");
+    v.shards += 10;
+    log(v, "Three weekly Burials · +10 Shards");
   }
   if (mode === "Daily Trial" && !v.trial) {
     v.trial = true;
@@ -408,6 +425,10 @@ export type Command = {
   name?: string;
   on?: boolean;
 };
+export const keysLeft = (v: Wallet) =>
+  Math.min(12, 1 + Math.floor(v.count / 20)) - (v.bound?.length || 0);
+export const awakenedArt = (v: Wallet | undefined, i: number) =>
+  !!v?.awakened?.includes(i) && !v.unmasked?.includes(i);
 export function act(old: Wallet, x: Command, now: number, seed: number) {
   const v = roll(old, now),
     id = x.id ?? -1,
@@ -429,7 +450,31 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
   function toggle(a: number[], i: number, max: number) {
     return a.includes(i) ? a.filter((z) => z !== i) : [i, ...a].slice(0, max);
   }
-  if (op === "open") {
+  if (op === "bind" || op === "awaken" || op === "guide" || op === "revert") {
+    need(Number.isInteger(id) && id >= 0 && id < 12, "Unknown Keeper");
+    const owned = (v.bound ??= []),
+      awakened = (v.awakened ??= []);
+    if (op === "bind") {
+      need(!owned.includes(id) && keysLeft(v) > 0, "Earn another Keeper key");
+      owned.push(id);
+    } else {
+      need(owned.includes(id), "Unlock this Keeper first");
+      if (op === "awaken") {
+        need(
+          !awakened.includes(id) && awakened.length < (v.crowns?.length || 0),
+          "Earn a Crown at 500 seasonal DP",
+        );
+        awakened.push(id);
+      }
+    }
+    if (op === "revert") {
+      need(awakened.includes(id));
+      v.unmasked = toggle(v.unmasked || [], id, 12);
+    }
+    v.guide = id;
+  } else if (op === "classicArt") {
+    delete v.guide;
+  } else if (op === "open") {
     need(!v.sealed.length, "Finish your reveal");
     const welcome = v.welcome && !x.premium;
     if (welcome) v.welcome = false;
@@ -488,6 +533,17 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
       "Win three raids with Burial",
     );
     v.illuminated = toggle(v.illuminated || [], id, 10);
+  } else if (op === "tryfoil") {
+    need(!v.owned.includes(7));
+    v.foilTrial = !v.foilTrial;
+  } else if (op === "foil") {
+    if (!v.owned.includes(7)) {
+      spend(500);
+      v.owned.push(7);
+      log(v, "Unlocked Eclipse foil");
+    }
+    delete v.foilTrial;
+    v.active = toggle(v.active, 7, 10);
   } else if (op === "item") {
     need(Number.isInteger(id) && pieces[id]);
     if (!v.owned.includes(id)) {
@@ -513,7 +569,7 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
       if (!v.active.includes(reward)) v.active.push(reward);
     }
     if (id === 4) v.premium++;
-    if (id === 5) v.shards += 100;
+    if (id === 5) v.shards += 40;
     if (id === 7) give(v, 145 + (daySeed(v.season) % 10), 8);
     log(v, "Season · " + boons[id]);
   } else if (op === "seasonStyle") {

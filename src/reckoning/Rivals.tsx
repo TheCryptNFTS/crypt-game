@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { track } from "./Research";
 import { cards } from "./catalog";
 import { Face } from "./visual";
 import { copyText, ExportArt, link } from "./Souvenir";
@@ -37,8 +38,42 @@ export function Rivals({
   const [item, t] = (spare || spares[0]?.[0] || "").split("-").map(Number);
   const ref = hash.get("ref");
   const [host, showCup] = useState(hash.get("cup") || id || "");
+  const invite = { dare: hash.get("dare"), seal: hash.get("seal") };
+  const [copied, markCopied] = useState(false);
+  const [tell, setTell] = useState(0),
+    [hidden, hide] = useState<number>(),
+    [guess, pick] = useState<number>(),
+    [again, reset] = useState(false);
+  const side = (n: number) => (n === 0 ? "left" : "right");
+  async function play(n: number, answer: boolean) {
+    if (!id) {
+      if (answer) pick(n);
+      else hide(n);
+      return;
+    }
+    const op = answer ? "answer" : "dare";
+    const res = await command({ ...invite, op, to: n, tell, pick: n });
+    if (res) {
+      track(op);
+      markCopied(false);
+      reset(false);
+      say("");
+      await refresh();
+    }
+  }
+  const b = id
+    ? town?.bluff
+    : hidden == null
+      ? undefined
+      : { tell, pick: guess, to: hidden };
+  const mine = town?.mine;
   async function refresh(q = lookup, h = host) {
-    const r = await command({ op: "town", host: h, lookup: q.toUpperCase() });
+    const r = await command({
+      op: "town",
+      ...invite,
+      host: h,
+      lookup: q.toUpperCase(),
+    });
     if (r) load(r);
   }
   useEffect(() => {
@@ -54,6 +89,130 @@ export function Rivals({
   }
   return (
     <>
+      <section className="sb-tile bluff">
+        <div className="sb-caption">
+          Grim’s bluff · {id ? "24-hour challenge" : "Pass & play"}
+        </div>
+        <h3>Can you catch Grim?</h3>
+        {b && (
+          <>
+            <p>Grim left the centre. “I’ll come back on the {side(b.tell)}.”</p>
+            {b.pick != null ? (
+              <>
+                <b>
+                  {b.pick === b.to
+                    ? "Caught him! +5 in a duel."
+                    : "Miss! Grim fooled you."}{" "}
+                  He went {side(b.to)}.
+                </b>
+                {!id && (
+                  <button
+                    className="rk-line"
+                    onClick={() => {
+                      pick(undefined);
+                      hide(undefined);
+                    }}
+                  >
+                    Swap roles
+                  </button>
+                )}
+              </>
+            ) : b.full ? (
+              <p>Challenge full.</p>
+            ) : (
+              <>
+                <p>
+                  {!id ? "Hand over the device. " : ""}Which side will you Ward?
+                </p>
+                <div className="rk-chips">
+                  {[0, 2].map((n) => (
+                    <button
+                      key={n}
+                      disabled={busy}
+                      onClick={() => play(n, true)}
+                    >
+                      Ward {side(n)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+        {id && invite.dare && town && !b && invite.dare !== id && (
+          <p>Challenge expired or unavailable.</p>
+        )}
+        {mine && !again ? (
+          <>
+            <p>
+              {mine.hits} caught Grim out of {mine.total} guesses · Ends{" "}
+              {new Date(mine.until).toLocaleString()}
+            </p>
+            <button
+              className="rk-gold"
+              onClick={async () => {
+                await copyText(
+                  location.origin +
+                    location.pathname +
+                    "#dare=" +
+                    id +
+                    "&seal=" +
+                    mine.seal,
+                );
+                markCopied(true);
+                track("copy");
+              }}
+            >
+              {copied ? "Copied" : "Copy bluff link"}
+            </button>
+            <button className="rk-link" onClick={() => refresh()}>
+              Refresh score
+            </button>
+            <button className="rk-link" onClick={() => reset(true)}>
+              Replace link
+            </button>
+          </>
+        ) : (
+          (!b || (b.pick != null && id)) && (
+            <>
+              <p>
+                {b ? "Bluff them back. " : ""}Choose what Grim says, then hide
+                him.{" "}
+                {id
+                  ? "One guess per account. A new challenge replaces your old link."
+                  : "Let a friend try to read your bluff."}
+              </p>
+              <div className="rk-chips">
+                {[0, 2].map((n) => (
+                  <button
+                    key={n}
+                    className={tell === n ? "on" : ""}
+                    onClick={() => setTell(n)}
+                  >
+                    Say {side(n)}
+                  </button>
+                ))}
+              </div>
+              <div className="rk-chips">
+                {[0, 2].map((n) => (
+                  <button
+                    key={n}
+                    disabled={busy}
+                    onClick={() => play(n, false)}
+                  >
+                    Hide {side(n)}
+                  </button>
+                ))}
+              </div>
+              {again && (
+                <button className="rk-link" onClick={() => reset(false)}>
+                  Cancel
+                </button>
+              )}
+            </>
+          )
+        )}
+      </section>
       <section className="sb-tile">
         <div className="sb-caption">
           {id ? "Arena · " + id : "Local collector"}

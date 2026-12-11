@@ -150,13 +150,13 @@ export function Relic({
     </>
   );
 }
-export function announce(line: string) {
+export function announce(line: string, pitch = 0.66) {
   if (!line || !window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(line);
   u.lang = "en-GB";
   u.rate = 0.87;
-  u.pitch = 0.66;
+  u.pitch = pitch;
   u.volume = 0.72;
   speechSynthesis.speak(u);
 }

@@ -22,6 +22,15 @@ const events = [
   "reason_social",
   "reason_none",
   "guide",
+  "bind",
+  "awaken",
+  "ward",
+  "hit",
+  "dare",
+  "answer",
+  "tryfoil",
+  "foil",
+  "foilFinish",
   "ranked",
   "win",
 ] as const;
@@ -137,6 +146,20 @@ export function report(rows: Row[], time = Date.now()) {
         .length,
       finished: users.filter((a) => has(a, "referred") && has(a, "finish"))
         .length,
+    },
+    keepers: {
+      chose: count("bind"),
+      awakened: count("awaken"),
+      wardAttempts: tally("ward"),
+      wardHits: tally("hit"),
+      bluffHosts: count("dare"),
+      respondents: count("answer"),
+      trial: count("tryfoil"),
+      completedTrial: count("foilFinish"),
+      unlockedWithSouls: count("foil"),
+      triedAndUnlocked: users.filter(
+        (a) => has(a, "foilFinish") && has(a, "foil"),
+      ).length,
     },
     priceSurveyGBP399: {
       viewers: count("concept"),

@@ -1,3 +1,6 @@
+import { legends, skinOf, sigils } from "./lineage";
+import { KeeperArt, keeperSound } from "./visual";
+import { awakenedArt } from "./soul";
 import { oracleArt } from "./oracles";
 import { Wardrobe } from "./visual";
 import { ExportArt } from "./Souvenir";
@@ -99,6 +102,11 @@ export function Rules() {
       </p>
       <h3>Reveal order</h3>
       <p>
+        In round six, spend one energy on a Ward to predict a rival’s Burial. A
+        correct prediction adds five power at the destination. A miss loses that
+        energy.
+      </p>
+      <p>
         Silence and rewinds resolve first, then allied triggers in play order,
         attacks and movement. Moved cards keep bonuses. Resurrection happens
         last and does not repeat reveal abilities.
@@ -180,6 +188,7 @@ export function Battle({
     prev.current === d.history.length && !roomData?.forfeit
       ? stagedPlan
       : empty();
+  const canWard = r === 6 && foe.used && !d.over && !roomData?.forfeit;
   const finalBoard = d.over || roomData?.forfeit;
   const staged = finalBoard ? me : preview(me, r, plan),
     board = [
@@ -205,7 +214,12 @@ export function Battle({
     setWait(false);
     say("");
     show("");
-    if (profile.sound && profile.voice)
+    const who = d.flash?.map((id) => skinOf(wallet, id)).find((i) => i >= 0);
+    if (who != null && !d.over) {
+      keeperSound(who, profile.sound);
+      if (profile.sound && profile.voice)
+        announce(legends[who][7], legends[who][8]);
+    } else if (profile.sound && profile.voice)
       announce(
         d.over
           ? result > 0
@@ -295,6 +309,7 @@ export function Battle({
   function end() {
     if (lock) return;
     if (
+      plan.ward === undefined &&
       !plan.plays.length &&
       staged.hand.some((i) => cards[i].cost <= left) &&
       dialog !== "pass"
@@ -376,6 +391,14 @@ export function Battle({
             " revealed · " +
             m[0].map((v, l) => v + "–" + m[1][l]).join("   /   ");
     if (d.over) return "The final reckoning";
+    if (canWard && plan.ward !== undefined)
+      return (
+        "Ward · " +
+        places[d.sites[plan.ward]][0] +
+        " · Correct prediction adds 5 power"
+      );
+    if (canWard && left > 0)
+      return "Predict their return for +5. Tap Ward to spend 1 energy.";
     if (left === 0) return "Ready to reveal. Undo to change your plan.";
     if (!staged.hand.some((i) => cards[i].cost <= left))
       return "No affordable card. Lock in to continue.";
@@ -620,26 +643,72 @@ export function Battle({
                             show((i ? "foe" : "card") + u.id);
                           }}
                         >
-                          <img
-                            src={
-                              i
-                                ? art(c.art)
-                                : wallet?.illuminated?.includes(c.id)
-                                  ? oracleArt(c.id)
-                                  : portrait(
-                                      c.id,
-                                      profile.portraits[c.id],
-                                      profile.variants[c.id],
-                                    )
-                            }
-                            onError={(e) => {
-                              if (
-                                !e.currentTarget.src.endsWith("card-back.jpg")
-                              )
-                                e.currentTarget.src = asset("card-back.jpg");
-                            }}
-                            alt=""
-                          />
+                          {!i &&
+                          skinOf(wallet, c.id) >= 0 &&
+                          !profile.portraits[c.id] &&
+                          !profile.variants[c.id] ? (
+                            <KeeperArt
+                              i={skinOf(wallet, c.id)}
+                              asc={awakenedArt(wallet, skinOf(wallet, c.id))}
+                            />
+                          ) : (
+                            <img
+                              src={
+                                i
+                                  ? art(c.art)
+                                  : wallet?.illuminated?.includes(c.id)
+                                    ? oracleArt(c.id)
+                                    : portrait(
+                                        c.id,
+                                        profile.portraits[c.id],
+                                        profile.variants[c.id],
+                                      )
+                              }
+                              onError={(e) => {
+                                if (
+                                  !e.currentTarget.src.endsWith("card-back.jpg")
+                                )
+                                  e.currentTarget.src = asset("card-back.jpg");
+                              }}
+                              alt=""
+                            />
+                          )}
+                          {newly &&
+                            !profile.fast &&
+                            !i &&
+                            skinOf(wallet, c.id) >= 0 && (
+                              <span
+                                className="kc-burst"
+                                aria-hidden="true"
+                                style={
+                                  {
+                                    "--ink": legends[skinOf(wallet, c.id)][3],
+                                  } as React.CSSProperties
+                                }
+                              >
+                                <svg viewBox="0 0 100 100">
+                                  <path
+                                    pathLength="1"
+                                    d={sigils[skinOf(wallet, c.id)]}
+                                  />
+                                </svg>
+                                {Array.from(
+                                  { length: 10 + skinOf(wallet, c.id) },
+                                  (_, n) => (
+                                    <i
+                                      key={n}
+                                      style={{
+                                        transform:
+                                          "rotate(" +
+                                          (n * 360) /
+                                            (10 + skinOf(wallet, c.id)) +
+                                          "deg)",
+                                      }}
+                                    />
+                                  ),
+                                )}
+                              </span>
+                            )}
                           <b>{nums.units[k]}</b>
                           {u.muted && <i>×</i>}
                           {u.returned && <Icon name="grave" size={15} />}
@@ -742,13 +811,24 @@ export function Battle({
               {left}
               <small>/{r}</small>
             </div>
-            <button
-              className={"rk-icon " + (staged.used ? "spent" : "")}
-              aria-label="Burial"
-              onClick={() => show("burial")}
-            >
-              <Icon name="grave" />
-            </button>
+            {canWard ? (
+              <button
+                className="ward-btn"
+                aria-label="Ward"
+                disabled={!!lock}
+                onClick={() => show("ward")}
+              >
+                {plan.ward != null ? "◆ " + (plan.ward + 1) : "Ward"}
+              </button>
+            ) : (
+              <button
+                className={"rk-icon " + (staged.used ? "spent" : "")}
+                aria-label="Burial"
+                onClick={() => show("burial")}
+              >
+                <Icon name="grave" />
+              </button>
+            )}
             <button
               className="rk-icon"
               aria-label="Undo"
@@ -765,7 +845,20 @@ export function Battle({
           <div className="rk-hint" role="status">
             {tell()}
           </div>
-          <div className="rk-hand">{staged.hand.map(cardButton)}</div>
+          <div className="rk-hand">
+            {mode === "Puzzles" && match.n === 3 ? (
+              <div className="kc-coach">
+                <KeeperArt i={0} />
+                <span>
+                  {plan.ward === 2
+                    ? "Perfect. Tap Finish to bring Echo back with five extra power."
+                    : "They left the centre. The left is full. Tap Ward and choose the right Crypt."}
+                </span>
+              </div>
+            ) : (
+              staged.hand.map(cardButton)
+            )}
+          </div>
           <div className="rk-ghost" ref={ghost}>
             {dragId !== null && <Face id={dragId} />}
           </div>
@@ -799,6 +892,7 @@ export function Battle({
                       pass: "Pass this round?",
                       share: "Share your duel",
                       burial: "Burial",
+                      ward: "Predict the return",
                     } as any
                   )[dialog]
           }
@@ -871,6 +965,53 @@ export function Battle({
               <button className="rk-gold" onClick={leave}>
                 Leave duel
               </button>
+            </>
+          )}
+          {dialog === "ward" && (
+            <>
+              <p>
+                Spend 1 energy to mark a Crypt. If your rival’s buried card
+                returns there, you gain 5 power there. A miss spends the energy.
+              </p>
+              {lanes.map((l) => (
+                <button
+                  key={l}
+                  className={plan.ward === l ? "rk-gold" : "rk-line"}
+                  disabled={
+                    !!lock ||
+                    foe.origin === l ||
+                    foe.lanes[l].length === 4 ||
+                    (!left && plan.ward == null)
+                  }
+                  onClick={() => {
+                    setPlan({ ...plan, ward: l });
+                    pick(null);
+                    say("");
+                    show("");
+                    chime(profile.sound, "rise");
+                  }}
+                >
+                  {["Left", "Centre", "Right"][l]} · {places[d.sites[l]][0]}
+                  {foe.origin === l
+                    ? " · Left from here"
+                    : foe.lanes[l].length === 4
+                      ? " · Full"
+                      : ""}
+                </button>
+              ))}
+              {plan.ward !== undefined ? (
+                <button
+                  className="rk-link"
+                  onClick={() => {
+                    setPlan({ ...plan, ward: undefined });
+                    show("");
+                  }}
+                >
+                  Remove Ward
+                </button>
+              ) : (
+                !left && <p>Undo a play to free up energy.</p>
+              )}
             </>
           )}
           {dialog === "burial" && (
@@ -994,6 +1135,24 @@ export function Battle({
           <h3>
             {scoreline} Crypts · {sum(m[0])} – {sum(m[1])} power
           </h3>
+          {d.over &&
+            d.sides.map(
+              (s, i) =>
+                s.ward !== undefined && (
+                  <small key={i}>
+                    {local ? "P" + (i + 1) : i ? "Rival" : "Your"} Ward ·{" "}
+                    {["Left", "Centre", "Right"][s.ward]} ·{" "}
+                    {s.caught ? "Hit +5" : "Miss"}
+                  </small>
+                ),
+            )}
+          {mode === "Puzzles" && match.n === 3 && (
+            <p>
+              {me.caught
+                ? "You read the grave. Echo won the right Crypt."
+                : "Echo needed your help. Try a Ward on the right."}
+            </p>
+          )}
           <Aftermath match={match} />
           {lanes.map((l) => (
             <button

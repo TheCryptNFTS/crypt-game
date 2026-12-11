@@ -52,6 +52,13 @@ type Ticket = {
 };
 type Offer = { ref: string; from: string; id: number; t: number; want: number };
 type User = {
+  dare?: {
+    seal: string;
+    to: number;
+    tell: number;
+    until: number;
+    answers: Record<string, number>;
+  };
   hasRecovery?: boolean;
   library?: { decks: number[][]; active: number };
   v: Wallet;
@@ -188,7 +195,36 @@ export class Soulhouse {
       };
     }
 
-    if (op === "read") {
+    const target =
+      typeof c.dare === "string" && /^[A-F0-9]{10}$/.test(c.dare)
+        ? all.users[c.dare]?.dare
+        : undefined;
+    const valid =
+      target && target.seal === c.seal && target.until > now && c.dare !== id;
+    if (op === "dare") {
+      check(
+        [0, 2].includes(c.to) && [0, 2].includes(c.tell),
+        "Choose left or right",
+      );
+      u.dare = {
+        seal: token(12),
+        to: c.to,
+        tell: c.tell,
+        until: now + 86400000,
+        answers: {},
+      };
+    } else if (op === "answer") {
+      check(
+        valid &&
+          target &&
+          target.answers[id] == null &&
+          Object.keys(target.answers).length < 128 &&
+          [0, 2].includes(c.pick),
+        "Challenge unavailable",
+      );
+      target!.answers[id] = c.pick;
+      this.touched.add(c.dare);
+    } else if (op === "read") {
     } else if (op === "host") {
       check(!all.cups[cid(id)] && validDeck(c.deck), "One cup per week");
       for (const [k, entry] of Object.entries(all.cups))
@@ -391,7 +427,7 @@ export class Soulhouse {
         ai = 1;
         style = 3;
       } else if (mode === "Puzzles") {
-        check(n < 3);
+        check(n < 4);
         d = puzzle(n);
       } else if (mode === "Daily Trial") {
         d = daily(stamp(now));
@@ -435,7 +471,9 @@ export class Soulhouse {
       } else if (mode === "Solo duel")
         d = start(seed, deck, deckFor((cards[deck[0]].f + 1 + (seed % 4)) % 5));
       else {
-        check(["Draft", "The Reckoning", "God raid"].includes(mode));
+        check(
+          ["Draft", "The Reckoning", "God raid", "Keeper duel"].includes(mode),
+        );
         d = start(
           seed,
           deck,
@@ -506,6 +544,25 @@ export class Soulhouse {
       if (op === "identity") u.deck = c.deck;
     }
     if (!["read", "town", "begin", "pinCode", "finish"].includes(op)) u.rev++;
+    if (op === "town" || op === "answer" || op === "dare") {
+      if (valid && target) {
+        const pick = target.answers[id];
+        info.bluff = {
+          tell: target.tell,
+          full: Object.keys(target.answers).length >= 128,
+          ...(pick != null ? { pick, to: target.to } : {}),
+        };
+      }
+      if (u.dare && u.dare.until > now) {
+        const { answers, ...own } = u.dare,
+          picks = Object.values(answers);
+        info.mine = {
+          ...own,
+          hits: picks.filter((x) => x === own.to).length,
+          total: picks.length,
+        };
+      }
+    }
     return {
       id,
       hasRecovery: !!u.hasRecovery,

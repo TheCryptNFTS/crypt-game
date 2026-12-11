@@ -1,3 +1,7 @@
+import { KeeperCard, Keepers } from "./Keepers";
+import { legends } from "./lineage";
+import { awakenedArt } from "./soul";
+import { KeeperArt } from "./visual";
 import { Study, Recovery, useStudy, track } from "./Research";
 import { useVault } from "./useVault";
 import { Vault, Pack, Grim, Coins } from "./Vault";
@@ -54,6 +58,7 @@ import {
 } from "./progress";
 import "./reckoning.css";
 import "./descent.css";
+import "./keepers.css";
 const tabs = ["Play", "Collection", "Decks", "Vault", "Profile"];
 const frames = ["Gold", "Frost", "Ember", "Amethyst"];
 const missions = [
@@ -110,6 +115,11 @@ export default function Reckoning() {
     [receipt, print] = useState(""),
     [guided, guide] = useState(false);
   useStudy(rpc, !!store.id);
+  const [shelf, setShelf] = useState(0);
+  function showKeepers(index = v.guide ?? 0) {
+    setShelf(index);
+    vault("Keepers");
+  }
   function vault(name = "Packs", id = -1) {
     section(name);
     focus(id);
@@ -166,7 +176,8 @@ export default function Reckoning() {
     if (
       decode(params.get("deck") || "") ||
       params.get("show") ||
-      params.get("cup")
+      params.get("cup") ||
+      params.has("dare")
     )
       vault("Rivals");
     if (
@@ -190,7 +201,7 @@ export default function Reckoning() {
         host: m.host,
         mode: m.mode,
         n: m.n || 0,
-        deck: m.mode === "Draft" ? m.custom : deck,
+        deck: m.mode === "Draft" || m.mode === "Keeper duel" ? m.custom : deck,
         other: m.mode === "Challenge" ? m.custom : undefined,
         level: p.level,
         persona: m.persona ?? p.persona,
@@ -280,6 +291,8 @@ export default function Reckoning() {
       win = result > 0;
     track("finish");
     if (win) track("win");
+    if (m.d.sides[0].ward != null) track("ward");
+    if (m.d.sides[0].caught) track("hit");
     if (m.d.sides[0].used) track("burial");
     const q = reward(before, m.d, m.mode, m.played, rating);
     q.records = [
@@ -531,7 +544,12 @@ export default function Reckoning() {
     <Wardrobe.Provider value={v}>
       <main
         className={
-          "rk skin" + skin + " " + v.active.map((i) => "cos" + i).join(" ")
+          "rk skin" +
+          skin +
+          " " +
+          (v.foilTrial ? [...v.active, 7] : v.active)
+            .map((i) => "cos" + i)
+            .join(" ")
         }
         style={
           {
@@ -552,7 +570,7 @@ export default function Reckoning() {
             match={match}
             receipt={receipt}
             guided={guided}
-            deck={deck}
+            deck={match.mode === "Keeper duel" ? match.custom! : deck}
             vault={() => {
               leave();
               vault();
@@ -580,7 +598,9 @@ export default function Reckoning() {
           <>
             <header className="rk-bar">
               <button className="rk-owner" onClick={() => nav(4)}>
-                {v.style > 0 ? (
+                {v.guide != null ? (
+                  <KeeperArt i={v.guide} asc={awakenedArt(v, v.guide)} />
+                ) : v.style > 0 ? (
                   <Grim style={v.style} />
                 ) : (
                   <img
@@ -666,7 +686,7 @@ export default function Reckoning() {
                   </div>
                   <div className="rk-headline">
                     <div className="rk-kicker">
-                      The Crypt <span>✦</span> Soulbound
+                      The Crypt <span>✦</span> Keepers
                     </div>
                     <h1>
                       <img
@@ -679,39 +699,60 @@ export default function Reckoning() {
                   </div>
                   <div className="rk-showcase">
                     <div className="rk-orbit" />
-                    {[v.display[1] ?? 7, v.display[2] ?? 70, p.star].map(
-                      (id, i) => (
-                        <button
-                          className={"rk-hero hero" + i}
-                          key={i}
-                          onClick={() => view(id)}
-                          aria-label={"Inspect " + cards[id].name}
-                        >
-                          <Face
-                            id={id}
-                            token={p.portraits[id]}
-                            variant={p.variants[id]}
-                            mastery={p.mastery[id] || 0}
-                          />
-                        </button>
-                      ),
-                    )}
+                    {!p.preferCards && (!v.bound?.length || v.guide != null)
+                      ? [
+                          v.guide === 1 ? 3 : 1,
+                          v.guide === 6 ? 10 : 6,
+                          v.guide ?? 0,
+                        ].map((k, index) => (
+                          <button
+                            key={k}
+                            className={"rk-hero hero" + index}
+                            onClick={() => showKeepers(k)}
+                            aria-label={"Meet " + legends[k][1]}
+                          >
+                            <KeeperCard i={k} asc={awakenedArt(v, k)} />
+                          </button>
+                        ))
+                      : [v.display[1] ?? 7, v.display[2] ?? 70, p.star].map(
+                          (id, i) => (
+                            <button
+                              className={"rk-hero hero" + i}
+                              key={i}
+                              onClick={() => view(id)}
+                              aria-label={"Inspect " + cards[id].name}
+                            >
+                              <Face
+                                id={id}
+                                token={p.portraits[id]}
+                                variant={p.variants[id]}
+                                mastery={p.mastery[id] || 0}
+                              />
+                            </button>
+                          ),
+                        )}
                   </div>
                   <div className="rk-actions">
                     <button
-                      className="rk-loadout"
-                      onClick={() => {
-                        nav(2);
-                        edit(deck);
-                      }}
+                      className="rk-loadout kc-enter"
+                      disabled={!store.checked}
+                      onClick={() => showKeepers()}
                     >
-                      <i style={{ background: colours[leader] }} />
-                      {leaders[leader]} · {factions[leader]} deck
-                      <Icon name="next" size={16} />
+                      {!store.checked
+                        ? "Opening the Crypt…"
+                        : !v.bound?.length
+                          ? "✦ Choose your free Keeper"
+                          : (v.guide == null
+                              ? "Keepers"
+                              : legends[v.guide][1]) +
+                            " · " +
+                            v.bound.length +
+                            "/12 Keepers"}
+                      <Icon name="next" size={15} />
                     </button>
                     <button
                       className="rk-gold rk-mainplay"
-                      onClick={() => openMatch("Solo duel")}
+                      onClick={() => openMatch("Solo duel", !p.tutorial)}
                     >
                       <Icon name="play" size={25} />
                       Play duel
@@ -809,6 +850,18 @@ export default function Reckoning() {
                     </div>
                   </div>
                 </div>
+              ) : tab === 3 && panel === "Keepers" ? (
+                <Keepers
+                  onChange={() => update({ preferCards: false })}
+                  key={shelf}
+                  store={store}
+                  p={p}
+                  first={!v.bound?.length}
+                  initial={shelf}
+                  play={(d) => launch("Keeper duel", 0, d)}
+                  lesson={() => launch("Puzzles", 3)}
+                  close={() => nav(0)}
+                />
               ) : (
                 <div className="rk-page">
                   <small className="rk-kicker">
@@ -826,6 +879,9 @@ export default function Reckoning() {
                   </h2>
                   {tab === 1 && (
                     <>
+                      <button className="rk-gold" onClick={() => showKeepers()}>
+                        My Keepers · {v.bound?.length || 0}/12
+                      </button>
                       <button
                         className="rk-line"
                         onClick={() => vault("Album")}
@@ -1168,7 +1224,9 @@ export default function Reckoning() {
             )}
             {popup === "learn" && (
               <Modal title="Grim’s first lesson" close={() => show("")}>
-                <Grim />
+                <div className="kc-grim">
+                  <KeeperArt i={0} />
+                </div>
                 <p>
                   I keep the graves. You win two of the three Crypts. I’ll stay
                   with you through your first duel.
@@ -1178,6 +1236,12 @@ export default function Reckoning() {
                   onClick={() => openMatch("Solo duel", true)}
                 >
                   Start guided duel
+                </button>
+                <button
+                  className="rk-line"
+                  onClick={() => launch("Puzzles", 3)}
+                >
+                  Read the grave · Ward lesson
                 </button>
                 <button
                   className="rk-line"
@@ -1263,7 +1327,7 @@ export default function Reckoning() {
                   <button
                     className="rk-gold"
                     onClick={() => {
-                      update({ star: card });
+                      update({ star: card, preferCards: true });
                       show("");
                       tell("Showcase updated");
                     }}

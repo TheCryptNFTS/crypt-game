@@ -96,6 +96,7 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
       ds = w.souls - v.souls,
       dp = w.career - v.career,
       pack = w.free + w.premium - v.free - v.premium;
+    if (v.foilTrial && !w.foilTrial && w.count > v.count) track("foilFinish");
     if (m.mode === "Creator Cup") return "Score submitted · See the cup table";
     return (
       [
@@ -108,6 +109,15 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
               ]
             : [],
         ),
+        (w.crowns?.length || 0) > (v.crowns?.length || 0)
+          ? "Crown earned · Awaken a Keeper"
+          : "",
+        w.count > v.count && w.count % 20 === 0 && w.count <= 220
+          ? "Keeper key earned"
+          : "",
+        v.foilTrial && !w.foilTrial
+          ? "Eclipse trial complete · Vault → Shop"
+          : "",
         ds > 0 ? "+" + ds + " Souls" : "",
         dp > 0 ? "+" + dp + " DP" : "",
         pack > 0 ? "+" + pack + " pack" : "",

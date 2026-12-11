@@ -52,6 +52,8 @@ for (const f of [
   "gold-sovereignty-district.jpg",
   "the-crypt-entrance.jpg",
   "card-back.jpg",
+  "bound.webp",
+  "ascended.webp",
   "wc-victory.jpg",
   "wc-defeat.jpg",
   "title-hero-loop.mp4",
@@ -68,16 +70,17 @@ const js = result.outputFiles
   .find((f) => f.path.endsWith(".js"))
   .text.replaceAll("</script", "<\\/script");
 writeFileSync(
-  out + "/Crypt-Oracles.html",
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Crypt · Oracles</title><style>body{margin:0;background:#080b10}${css}</style><div id="root"></div><script>globalThis.cryptFiles=${JSON.stringify(files)};${js}</script></html>`,
+  out + "/Crypt-Keepers.html",
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Crypt · Keepers</title><style>body{margin:0;background:#080b10}${css}</style><div id="root"></div><script>globalThis.cryptFiles=${JSON.stringify(files)};${js}</script></html>`,
 );
-const dir = out + "/Crypt-Arena";
+const dir = out + "/Keepers-Arena";
 mkdirSync(dir, { recursive: true });
 cpSync("dist", dir + "/dist", { recursive: true });
 cpSync("SOULBOUND.md", dir + "/SOULBOUND.md");
 for (const [entry, name] of [
   ["server/reckoning.ts", "arena"],
   ["scripts/study-report.ts", "report"],
+  ["scripts/backup.ts", "backup"],
 ]) {
   await build({
     entryPoints: [entry],
@@ -90,7 +93,7 @@ for (const [entry, name] of [
 }
 writeFileSync(
   dir + "/START.txt",
-  `The Crypt · Oracles
+  `The Crypt · Keepers
 Use Node.js 24 and extract the full folder. No npm install is needed for this build.
 From this directory run
 
@@ -101,7 +104,7 @@ To see aggregate playtest results from a second terminal run
 
     node report.cjs
 
-Stop with Ctrl+C. Keep server/.data private and back it up with the server stopped.
+Stop with Ctrl+C. Keep server/.data private. Run node backup.cjs for a verified live snapshot.
 For a new release, keep your data directory and replace the compiled files.
 See SOULBOUND.md for hosting, study instructions, upgrade steps and limitations.
 `,

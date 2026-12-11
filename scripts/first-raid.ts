@@ -1,5 +1,6 @@
 import {
   act,
+  costs,
   fresh,
   earn,
   collected,
@@ -28,8 +29,8 @@ for (let seed = 1; seed <= 100; seed++) {
   // Reproduce the original page-order strategy, stopping when funds run out.
   for (let id = 0; id < 155; id++) {
     if (v.wear[id] !== undefined) continue;
-    if (v.shards < 5 && v.souls < 100) break;
-    if (v.shards < 5) run({ op: "bundle" });
+    if (v.shards < costs[0] && v.souls < 100) break;
+    if (v.shards < costs[0]) run({ op: "bundle" });
     run({ op: "craft", id, t: 0 });
   }
   results.push({

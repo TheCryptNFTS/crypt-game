@@ -18,6 +18,9 @@ export type Side = {
   lanes: Unit[][];
   grave?: { unit: Unit; to: number; from: number };
   used: boolean;
+  origin?: number;
+  ward?: number;
+  caught?: boolean;
   blessed?: number;
   souls?: Unit[];
   deaths?: number;
@@ -30,6 +33,7 @@ export type Plan = {
   pledge?: number;
   plays: [number, number][];
   bury?: [number, number];
+  ward?: number;
 };
 export type Duel = {
   round: number;
@@ -86,7 +90,11 @@ export function daily(date: string) {
   return start(n, deckFor(n % 5), deckFor(((n % 5) + 1 + ((n >>> 8) % 4)) % 5));
 }
 export function energy(round: number, p: Plan) {
-  return round - p.plays.reduce((v, [id]) => v + cards[id].cost, 0);
+  return (
+    round -
+    Number(p.ward !== undefined) -
+    p.plays.reduce((v, [id]) => v + cards[id].cost, 0)
+  );
 }
 function clone(s: Side): Side {
   return {
@@ -105,6 +113,11 @@ export function preview(orig: Side, r: number, p: Plan) {
   if (!p || !Array.isArray(p.plays) || p.plays.length > 6)
     throw Error("Invalid moves");
   const s = clone(orig);
+  if (p.ward !== undefined) {
+    if (r !== 6 || !lanes.includes(p.ward))
+      throw Error("Ward one Crypt in round six");
+    s.ward = p.ward;
+  }
   if (p.pledge !== undefined) {
     if (!lanes.includes(p.pledge) || s.pledge !== undefined || r < 2 || r > 4)
       throw Error("Declare one Crypt in rounds 2–4");
@@ -136,6 +149,7 @@ export function preview(orig: Side, r: number, p: Plan) {
       )[0],
     };
     s.used = true;
+    s.origin = from;
     haunt(s, s.grave.unit, from);
   }
   for (const move of p.plays) {
@@ -599,6 +613,23 @@ function nextTurn(
         }
     if (r < 6 && s.deck.length) s.hand.push(s.deck.shift()!);
   }
+  if (r === 6)
+    for (const [i, s] of sides.entries()) {
+      if (s.ward === undefined) continue;
+      const rival = d.sides[1 - i];
+      if (!rival.used || rival.origin === s.ward)
+        throw Error("Choose a possible return");
+      s.caught = rival.grave?.to === s.ward;
+      if (s.caught) {
+        s.echoes ??= [0, 0, 0];
+        s.echoes[s.ward] += 5;
+      }
+      say(
+        "Ward at " +
+          places[sites[s.ward]][0] +
+          (s.caught ? " caught the return · +5" : " missed"),
+      );
+    }
   const state = {
     ...d,
     sites,

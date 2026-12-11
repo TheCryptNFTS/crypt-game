@@ -154,7 +154,7 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
       deck: pool.slice(4, 5),
     };
     if (foe.used) {
-      const options = lanes.filter((l) => room(their, l));
+      const options = lanes.filter((l) => room(their, l) && l !== foe.origin);
       if (options.length && pool.length > 5)
         Object.assign(their, {
           grave: {
@@ -192,6 +192,14 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
               consider(p);
             } catch {}
           }
+  }
+  if (round === 6 && foe.used) {
+    for (const p of [...set.values(), empty()]) {
+      if (p.plays.reduce((sum, [id]) => sum + cards[id].cost, 0) > 5) continue;
+      for (const l of lanes)
+        if (l !== foe.origin && foe.lanes[l].length < 4)
+          consider({ ...p, ward: l });
+    }
   }
   let best = -Infinity,
     winner = option;

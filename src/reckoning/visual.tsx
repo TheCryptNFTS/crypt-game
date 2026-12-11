@@ -1,3 +1,5 @@
+import { legends, skinOf } from "./lineage";
+import { awakenedArt } from "./soul";
 import { oracleArt } from "./oracles";
 import React, { useRef } from "react";
 import units from "../data/curatedCoreSetV2.json";
@@ -80,6 +82,8 @@ export function Face({
   variant?: boolean;
 }) {
   const outfit = React.useContext(Wardrobe),
+    hero =
+      edition === undefined && !token && !variant ? skinOf(outfit, id) : -1,
     grade = edition ?? outfit?.wear[id] ?? -1;
   const c = cards[id],
     ref = useRef<HTMLDivElement>(null);
@@ -121,21 +125,25 @@ export function Face({
         if (ref.current) ref.current.style.transform = "";
       }}
     >
-      <img
-        draggable={false}
-        loading={lazy ? "lazy" : "eager"}
-        decoding="async"
-        src={
-          edition === undefined && outfit?.illuminated?.includes(id)
-            ? oracleArt(id)
-            : portrait(id, token, variant)
-        }
-        alt=""
-        onError={(e) => {
-          if (!e.currentTarget.src.endsWith("card-back.jpg"))
-            e.currentTarget.src = asset("card-back.jpg");
-        }}
-      />
+      {hero >= 0 ? (
+        <KeeperArt i={hero} asc={awakenedArt(outfit, hero)} />
+      ) : (
+        <img
+          draggable={false}
+          loading={lazy ? "lazy" : "eager"}
+          decoding="async"
+          src={
+            edition === undefined && outfit?.illuminated?.includes(id)
+              ? oracleArt(id)
+              : portrait(id, token, variant)
+          }
+          alt=""
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith("card-back.jpg"))
+              e.currentTarget.src = asset("card-back.jpg");
+          }}
+        />
+      )}
       {grade >= 0 && (
         <>
           <i className="engrave" />
@@ -225,5 +233,59 @@ export function chime(on: boolean, event = "tap") {
     });
     if (event !== "tap")
       navigator.vibrate?.(event === "win" ? [22, 30, 50] : 16);
+  } catch {}
+}
+export function KeeperArt({ i, asc = false }: { i: number; asc?: boolean }) {
+  return (
+    <span
+      className="kc-crop"
+      role="img"
+      aria-label={legends[i][1] + (asc ? " awakened" : "")}
+    >
+      <span
+        style={{
+          backgroundImage:
+            "url(" + asset(asc ? "ascended.webp" : "bound.webp") + ")",
+          backgroundPosition:
+            ((i % 4) * 100) / 3 + "% " + Math.floor(i / 4) * 50 + "%",
+        }}
+      />
+    </span>
+  );
+}
+export function keeperSound(i: number, on: boolean) {
+  if (!on) return;
+  try {
+    const ctx = (ac ??= new AudioContext());
+    if (ctx.state === "suspended") void ctx.resume();
+    const key =
+      130.81 * 2 ** ([12, 7, -5, 10, -2, 5, 14, 0, 8, -7, 3, 9][i] / 12);
+    const notes = [
+      [0, 7, 12, 10],
+      [0, 7, 15, 19],
+      [0, 12, 7, 4],
+      [12, 11, 5, 0],
+      [0, 4, 7, 12],
+      [15, 12, 7, 0],
+      [12, 7, 14, 19],
+      [0, 12, 0, 7],
+      [19, 14, 10, 7],
+      [12, 0, -5, 0],
+      [7, 3, 10, 15],
+      [0, 12, 19, 24],
+    ][i];
+    notes.forEach((n, j) => {
+      const osc = ctx.createOscillator(),
+        amp = ctx.createGain(),
+        t = ctx.currentTime + j * (0.075 + (i % 4) * 0.018);
+      osc.type = j % 2 ? "sine" : "triangle";
+      osc.frequency.value = key * 2 ** (n / 12);
+      amp.gain.setValueAtTime(0.0001, t);
+      amp.gain.exponentialRampToValueAtTime(0.085, t + 0.016);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.86);
+      osc.connect(amp).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.9);
+    });
   } catch {}
 }

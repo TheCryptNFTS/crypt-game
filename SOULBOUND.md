@@ -1,6 +1,16 @@
-# The Crypt · Soulbound — Oracles
+# The Crypt · Soulbound — Keepers
 
 This playtest extends [Descent](DESCENT.md). Classic remains at `/classic`. All 155 base cards and all battle abilities are available to every player. The 1,395 standard combinations are nine cosmetic finishes applied to 155 existing illustrations. The ten Oracles add original vector designs as optional God portraits. Edition, XP mastery and original art metadata are independent. A pull does not grant NFT ownership.
+
+## Keepers playtest
+
+- **Play → Choose your free Keeper** opens twelve stories. Tap a portrait for its second illustration. Your first choice costs nothing. Every 20 eligible matches earns another choice up to twelve. Try the matching deck without replacing your saved decks. Explicit variants take precedence on cards. Voice playback uses device speech synthesis where available.
+- **Learn Burial & Ward** teaches a round-six prediction. Spend one energy to predict a rival’s return from Burial. A hit adds five power there before oath settlement. Use the Ward menu to remove a prediction. The grave origin is public and the destination is private until reveal.
+- Collect one Crown per UTC calendar month at 500 DP, up to twelve total. Spend it on any unlocked Keeper to see its story ending and equip alternate art. Progress and unspent Crowns survive resets. Missed months carry no penalty.
+- **Challenge a friend** opens Grim’s Bluff. Say where Grim will return, then choose where he actually hides. Offline, pass the device. Online, copy a link for up to 128 other accounts, one guess each, with no currency reward. The link expires after 24 hours or when replaced. Refresh the score to see results. The host record keeps guesses by collector tag until replaced. Anyone with the link can participate.
+- **Vault → Shop** offers an Eclipse trial until the next eligible duel ends and a permanent unlock for 500 earned Souls. The £3.99 survey measures stated interest only. The opt-in study counts trial starts, completions and earned unlocks. Ward totals include practice. Browser counts can overlap and cannot establish sales or human identity.
+- Run `node --import tsx scripts/season-check.ts` to repeat the 500 synthetic November seasons. Each scenario uses 100 seeds, 50% win probability, eligible Burial boards, all track claims, standard pack spending and cheapest missing-card crafting. Daily Trial replaces one duel where enabled. Median columns give track day, album day, total DP, distinct cards and distinct editions. Day zero means unfinished. These scenarios measure pacing only.
+- Run `node backup.cjs` in the extracted Arena or `node --import tsx scripts/backup.ts` in the repository. The online SQLite backup includes committed WAL data and verifies integrity and vault parsing. Keep verified copies private and transfer off-host for disaster recovery. Apply a retention policy including deleted study data. To restore, stop the service, keep the old directory intact, copy the selected crypt.sqlite to a fresh private CRYPT_DATA directory and start a single server there. Do not mix in old WAL files. Test a restored copy separately before switching.
 
 ## Try the game
 
@@ -31,7 +41,7 @@ This playtest extends [Descent](DESCENT.md). Classic remains at `/classic`. All 
 
 Daily DeadPoints are capped at 150 across all grants, including puzzles. Souls can still be earned after the point cap. The monthly track takes at least nine earning days from zero. The new rates apply going forward. Existing playtest balances and earned items are preserved.
 
-Eligible battles require all six rounds and at least two remaining allied units. The first 20 eligible matches a day earn vault rewards. Pass & play, forfeits, Creator Cup and repeated puzzles do not earn duel currency. Every fifth eligible battle grants a standard pack. The first weekly victory against the featured God gives a Legendary edition and a premium pack. Three weekly Burials give 25 Shards. Weekly counters reset Monday UTC. Seasonal DP resets monthly UTC and lifetime DP persists. Claim unlocked track items before the reset.
+Eligible battles require all six rounds and at least two remaining allied units. The first 20 eligible matches a day earn vault rewards. Pass & play, forfeits, Creator Cup and repeated puzzles do not earn duel currency. Every fifth eligible battle grants a standard pack. The first weekly victory against the featured God gives a Legendary edition and a premium pack. Three weekly Burials give 10 Shards. Weekly counters reset Monday UTC. Seasonal DP resets monthly UTC and lifetime DP persists. Claim unlocked track items before the reset.
 
 Standard and premium packs cost 150 and 500 earned Souls. The game lists base odds and slot guarantees before opening. Packs have five distinct card identities. Duplicate protection keeps the final copy of each edition during recycling and trading. Ten Shards cost 100 earned Souls. There are no real-money purchases, crypto assets, cash withdrawals or promises of future conversion.
 

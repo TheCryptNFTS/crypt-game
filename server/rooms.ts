@@ -310,10 +310,17 @@ export class Arena {
     ) {
       if (x.plan?.pledge !== undefined && !g.variant)
         throw Error("Oaths disabled");
+      const foe = g.sides[1 - i];
+      if (
+        x.plan?.ward !== undefined &&
+        (!foe.used || foe.origin === x.plan.ward)
+      )
+        throw Error("Choose a possible return");
       preview(g.sides[i], g.round, x.plan);
       room.plans[i] = {
         plays: x.plan.plays,
         pledge: x.plan.pledge,
+        ward: x.plan.ward,
         ...(x.plan.bury ? { bury: x.plan.bury } : {}),
       };
       if (room.plans.every(Boolean)) {

@@ -41,7 +41,7 @@ export function Study({ rpc, close }: { rpc: Server; close: () => void }) {
       if (result.enrolled) {
         track("visit");
         const h = new URLSearchParams(location.hash.slice(1));
-        if (h.has("deck") || h.has("ref")) track("referred");
+        if (h.has("deck") || h.has("ref") || h.has("dare")) track("referred");
       } else {
         save("survey", "");
         save("reason", "");
@@ -139,7 +139,7 @@ function Feedback() {
     </div>
   );
 }
-export function Concept() {
+export function Concept({ state }: { state: VaultState }) {
   const [open, show] = useState(false),
     [answer, set] = useState(read("survey", ""));
   return (
@@ -151,17 +151,55 @@ export function Concept() {
           show(!open);
         }}
       >
-        {open ? "Hide preview" : "Preview the Eclipse foil · concept"}
+        {open ? "Hide preview" : "Preview the Eclipse foil"}
       </button>
       {open && (
         <>
           <div className="foil-study">
             <Face id={145} edition={-1} />
           </div>
-          <h3>Eclipse foil · £3.99</h3>
+          <h3>Eclipse foil</h3>
+          {!state.v.owned.includes(7) && (
+            <button
+              className="rk-line"
+              disabled={state.busy}
+              onClick={async () => {
+                if (
+                  (await state.command({ op: "tryfoil" })) &&
+                  !state.v.foilTrial
+                )
+                  track("tryfoil");
+              }}
+            >
+              {state.v.foilTrial
+                ? "Cancel free trial"
+                : "Try free until your next eligible duel ends"}
+            </button>
+          )}
+          <button
+            className="rk-gold"
+            disabled={
+              state.busy || (!state.v.owned.includes(7) && state.v.souls < 500)
+            }
+            onClick={async () => {
+              if (
+                (await state.command({ op: "foil" })) &&
+                !state.v.owned.includes(7)
+              )
+                track("foil");
+            }}
+          >
+            {state.v.owned.includes(7)
+              ? state.v.active.includes(7)
+                ? "Remove foil"
+                : "Equip foil"
+              : "Unlock forever · 500 Souls"}
+          </button>
+          <h3>Price survey · £3.99</h3>
           <p>
-            Would you buy this animated frame for all your cards at this price?
-            Cosmetic only. This is a survey. No sale or charge.
+            Would you pay this price for the frame on your hand cards instead of
+            spending earned Souls? Cosmetic only. This is a survey. No sale or
+            charge.
           </p>
           {joined() ? (
             <>

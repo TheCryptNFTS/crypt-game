@@ -29,6 +29,7 @@ export const blank = () => ({
   sound: true,
   portraits: {} as Record<number, string>,
   variants: {} as Record<number, boolean>,
+  preferCards: false,
   star: 145,
   day: "",
   dailyScore: 0,
