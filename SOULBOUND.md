@@ -1,5 +1,40 @@
 # The Crypt · Eclipse
 
+## Midnight playtest
+
+- Choose **Daily → Play today’s puzzle**. Everyone gets the same six-energy hand, board and hidden reply for the date. Change the last turn of a simulated defeat. The seven-day calendar includes the previous six dates. A new puzzle opens at 00:00 UTC. The rotation repeats every 90 days. Daily Trial remains available for a full duel.
+- Solve a puzzle, then jump straight to the next unsolved date. This browser keeps up to 180 daily records including attempts, first win and best winning power margin. A negative margin can still win on Crypts. Opening analysis before solving marks the win as assisted. Sharing the score sends a dated link or an offline code you can paste in **Versus → Play final turn**. It leaves out your moves.
+- Choose **Decks → Explore 18 decks**. Select a faction and a preset, tap the featured cards for their rules or inspect the full list. Load it into the editor or try your current draft against that opponent. In practice, retry the same deal or rematch with a fresh one. Your draft remains in the editor until you change it or reload the page. Save explicitly to equip. Practice and Midnight grant no rewards or rating.
+- Eight preset lists changed. Player saves, the five base decks, printed abilities, card art and card IDs stay intact. Update client and server together after outstanding matches settle. The new lists also apply wherever a mode draws from those presets.
+- With opt-in, the Arena report distinguishes Midnight participation, finishes, wins, repeat days, share or copy actions and opens. Opens can include a player using their own code. These counts are separate from full-duel retention. Progress on an offline copy stays in that browser and may be lost when changing files or clearing storage.
+
+### Preset comparison
+
+Each build played 29,376 simulated games. Standard bots played each of the 306 ordered non-mirror pairings across the same 96 held-out deals, for 3,264 appearances per preset. The percentages use wins divided by appearances, with draws included in the denominator. Each trial index is mixed across the 32-bit seed space to reduce correlation between nearby shuffles. These are aggregate bot outcomes. Individual matchups, strength in human hands and sustained player interest still need live tests.
+
+Run `node --import tsx scripts/preset-check.cjs 9000 96 4` to repeat the new build. For the baseline, use the same script with the code at `ca858ea`. The 90 puzzle codes are frozen separately. Use `node --import tsx scripts/midnight-puzzles.cjs` to reproduce the bank with this version. Keep the released bank stable so dated links still work.
+
+| Preset | Previous wins | Midnight wins | New draws |
+| --- | ---: | ---: | ---: |
+| The Bastion | 49.3% | 47.2% | 42 |
+| Last Watch | 50.1% | 48.6% | 38 |
+| Martyr’s Gate | 46.9% | 47.3% | 44 |
+| The Forge | 50.6% | 49.5% | 26 |
+| Steel Choir | 43.3% | 51.7% | 42 |
+| Salvage | 53.0% | 51.5% | 40 |
+| Blood Pact | 51.5% | 50.9% | 44 |
+| Raiding Party | 54.9% | 53.7% | 38 |
+| Wild Hunt | 50.1% | 49.4% | 30 |
+| False Dawn | 51.4% | 48.9% | 32 |
+| Dark Mirror | 48.1% | 47.4% | 30 |
+| Veilkeepers | 49.1% | 48.1% | 36 |
+| King’s Ransom | 48.1% | 48.9% | 49 |
+| Sun Court | 42.8% | 46.6% | 37 |
+| Trade Winds | 50.6% | 49.9% | 33 |
+| Underworld | 58.1% | 49.5% | 29 |
+| Allfather | 52.0% | 51.7% | 37 |
+| First Sky | 41.1% | 48.9% | 43 |
+
 ## Final Turn playtest
 
 - Start with **Versus → Try the 0–3 comeback**. Play the last round of a real solo loss. The hand, board and hidden rival move are fixed. A win beats a draw, then power margin breaks equal results. Flip the outcome by winning two lanes even if you trail in total power.

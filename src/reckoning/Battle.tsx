@@ -1,3 +1,5 @@
+import { NightShare } from "./Midnight";
+import type { NightRecord } from "./nightBook";
 import { legends, skinOf, sigils } from "./lineage";
 import { KeeperArt, keeperSound } from "./visual";
 import { awakenedArt } from "./soul";
@@ -18,7 +20,15 @@ import { frame, highlights, puzzles, type Frame } from "./expedition";
 import { Reveal, Atmosphere, announce } from "./Theatre";
 import { think } from "./ai";
 import React, { useState, useRef, useEffect } from "react";
-import { cards, colours, places, leaders, passives, factions } from "./catalog";
+import {
+  schools,
+  cards,
+  colours,
+  places,
+  leaders,
+  passives,
+  factions,
+} from "./catalog";
 import {
   type Duel,
   type Plan,
@@ -126,6 +136,8 @@ export function Rules() {
   );
 }
 export type Match = {
+  nightDay?: string;
+  report?: NightRecord;
   replies?: Plan[];
   turnCode?: string;
   lockedTurn?: ChallengeTurn;
@@ -155,6 +167,9 @@ export function Battle({
   commit,
   leave,
   replay,
+  studyNight,
+  nextNight,
+  playNight,
   submit,
   toggleSound,
   again,
@@ -170,7 +185,10 @@ export function Battle({
   roomData: any;
   commit: (m: Match) => void;
   leave: () => void;
-  replay: () => void;
+  replay: (same?: boolean) => void;
+  studyNight: () => void;
+  nextNight?: string;
+  playNight: (day: string) => void;
   submit: (plan: Plan) => Promise<void>;
   toggleSound: () => void;
   rewind: (code: string) => void;
@@ -419,6 +437,8 @@ export function Battle({
             " revealed · " +
             m[0].map((v, l) => v + "–" + m[1][l]).join("   /   ");
     if (d.over) return "The final reckoning";
+    if (match.nightDay && !plan.plays.length && plan.ward == null)
+      return "Turn this loss into a win. Play cards or Ward for 1 energy.";
     if (match.lockedTurn && !plan.plays.length && plan.ward == null)
       return "Beat the original · " + scoreLabel(match.lockedTurn.benchmark);
     if (canWard && plan.ward !== undefined)
@@ -575,7 +595,13 @@ export function Battle({
               <img src={art(foe.leader * 36 + 3)} alt="" />
               <span>
                 <small>
-                  {local ? "Player " + (2 - turn) : online ? "Rival" : mode}
+                  {local
+                    ? "Player " + (2 - turn)
+                    : online
+                      ? "Rival"
+                      : mode === "Practice"
+                        ? schools.flat()[match.n!]
+                        : mode}
                 </small>
                 <b>{leaders[foe.leader]}</b>
               </span>
@@ -1339,6 +1365,19 @@ export function Battle({
           <h3>
             {scoreline} Crypts · {sum(m[0])} – {sum(m[1])} power
           </h3>
+          {d.over && !roomData?.forfeit && wins[0] === wins[1] && (
+            <small>
+              {result
+                ? "Tied on Crypts · Total power decided the duel"
+                : "Level on Crypts and total power"}
+            </small>
+          )}
+          {d.over &&
+            !roomData?.forfeit &&
+            wins[0] !== wins[1] &&
+            result * (sum(m[0]) - sum(m[1])) < 0 && (
+              <small>Winning more Crypts beats higher total power</small>
+            )}
           {d.over &&
             d.sides.map(
               (s, i) =>
@@ -1371,7 +1410,22 @@ export function Battle({
                 : "Echo needed your help. Try a Ward on the right."}
             </p>
           )}
-          {match.lockedTurn && (
+          {match.nightDay && match.report && (
+            <div className="turn-feedback">
+              <b>
+                {match.nightDay} · Attempt {match.report.tries}
+              </b>
+              <small>
+                {match.report.firstWin
+                  ? "Solved in " +
+                    match.report.firstWin +
+                    (match.report.firstWin === 1 ? " try" : " tries") +
+                    (match.report.assisted ? " with analysis" : "")
+                  : "The rival will play the same move. Try another line."}
+              </small>
+            </div>
+          )}
+          {!match.nightDay && match.lockedTurn && (
             <div className="turn-feedback">
               <b>{compareTurn(m, match.lockedTurn.benchmark)}</b>
               <small>Original · {scoreLabel(match.lockedTurn.benchmark)}</small>
@@ -1433,16 +1487,36 @@ export function Battle({
               {error && <small>{error}</small>}
             </>
           )}
+          {match.nightDay && match.report && (
+            <NightShare day={match.nightDay} record={match.report} />
+          )}
           <div className="sb-final">
-            <button onClick={() => show("share")}>Share highlight</button>
-            {!local && <button onClick={vault}>My vault</button>}
+            {!match.nightDay && (
+              <button onClick={() => show("share")}>Share highlight</button>
+            )}
+            {!match.nightDay && !local && mode !== "Practice" && (
+              <button onClick={vault}>My vault</button>
+            )}
           </div>
           {match.turnCode && !match.lockedTurn && (
             <button className="rk-line" onClick={() => rewind(match.turnCode!)}>
               Replay round six · Practice
             </button>
           )}
-          <button className="rk-gold" onClick={online ? leave : replay}>
+          {nextNight && (
+            <button className="rk-gold" onClick={() => playNight(nextNight)}>
+              Next unsolved ·{" "}
+              {new Date(nextNight).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                timeZone: "UTC",
+              })}
+            </button>
+          )}
+          <button
+            className={nextNight ? "rk-line" : "rk-gold"}
+            onClick={online ? leave : () => replay()}
+          >
             {match.lockedTurn
               ? "Retry final turn"
               : mode === "Creator Cup"
@@ -1453,10 +1527,23 @@ export function Battle({
                     ? profile.run
                       ? "Continue run"
                       : "Choose a mode"
-                    : "Play again"}
+                    : mode === "Practice"
+                      ? "Rematch · New deal"
+                      : "Play again"}
           </button>
+          {mode === "Practice" && (
+            <button className="rk-line" onClick={() => replay(true)}>
+              Retry the same deal
+            </button>
+          )}
           {match.turnCode && (
-            <button className="rk-line" onClick={() => show("study")}>
+            <button
+              className="rk-line"
+              onClick={() => {
+                studyNight();
+                show("study");
+              }}
+            >
               Analyse the final turn
             </button>
           )}
@@ -1488,7 +1575,7 @@ export function Battle({
           )}
           {!online && (
             <button className="rk-link" onClick={leave}>
-              Return home
+              {mode === "Practice" ? "Back to decks" : "Return home"}
             </button>
           )}
         </div>

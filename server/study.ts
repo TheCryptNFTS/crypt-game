@@ -1,5 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 const events = [
+  "midnightStart",
+  "midnightFinish",
+  "midnightOpen",
+  "midnightShare",
+  "midnightWin",
   "lastCopy",
   "lastStart",
   "lastFinish",
@@ -155,6 +160,20 @@ export function report(rows: Row[], time = Date.now()) {
         .length,
       finished: users.filter((a) => has(a, "referred") && has(a, "finish"))
         .length,
+    },
+    midnight: {
+      starters: count("midnightStart"),
+      finishers: count("midnightFinish"),
+      solvers: count("midnightWin"),
+      attempts: tally("midnightFinish"),
+      shared: count("midnightShare"),
+      linkOpens: count("midnightOpen"),
+      repeatDays: users.filter(
+        (a) =>
+          new Set(
+            a.filter((r) => r.event === "midnightFinish").map((r) => r.day),
+          ).size >= 2,
+      ).length,
     },
     finalTurn: {
       copiers: count("lastCopy"),

@@ -1,12 +1,6 @@
+import { Playbook } from "./Playbook";
 import React, { useState } from "react";
-import {
-  cards,
-  schools,
-  archetype,
-  places,
-  leaders,
-  factions,
-} from "./catalog";
+import { cards, schools, places, leaders, factions } from "./catalog";
 import { art, asset, Face, textOf } from "./visual";
 import {
   puzzles,
@@ -307,9 +301,11 @@ export function Adventures({ p, update, launch }: Props) {
   );
 }
 export function DeckTools({
+  test,
   draft,
   edit,
 }: {
+  test: (rival: number) => void;
   draft: number[];
   edit: (a: number[]) => void;
 }) {
@@ -348,25 +344,17 @@ export function DeckTools({
       <button className="rk-line" onClick={() => toggle(!show)}>
         {show ? "Close deck library" : "Explore 18 decks"}
       </button>
-      {show &&
-        schools.map((names, f) => (
-          <div key={f}>
-            <small>{factions[f]}</small>
-            <div className="rk-chips">
-              {names.map((name, i) => (
-                <button
-                  key={i}
-                  onClick={() => {
-                    edit(archetype(f, i));
-                    toggle(false);
-                  }}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+      {show && (
+        <Playbook
+          draft={draft}
+          close={() => toggle(false)}
+          load={(deck) => {
+            edit(deck);
+            toggle(false);
+          }}
+          test={test}
+        />
+      )}
     </>
   );
 }

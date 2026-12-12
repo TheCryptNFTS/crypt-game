@@ -1,0 +1,145 @@
+.rk .rk-modal:has(.mn) {
+  background: #0b0913;
+  border-color: #bf976b;
+  isolation: isolate;
+}
+.rk .rk-modal:has(.mn) h2 {
+  position: absolute;
+  clip-path: inset(100%);
+  height: 1px;
+  overflow: hidden;
+}
+.rk .rk-modal:has(.mn) > section {
+  padding: 0 18px 14px;
+}
+.rk .rk-modal:has(.mn) .rk-x {
+  z-index: 2;
+  background: #0b0913bd;
+}
+.rk .mn-sky {
+  margin: 0 -18px;
+  padding: 27px 12px 16px;
+  background-size: cover;
+  background-position: center 41%;
+  text-shadow:
+    0 2px 5px #060511,
+    0 1px 16px #070512;
+}
+.rk .mn-sky h3 {
+  font: small-caps 48px/1 Georgia;
+  letter-spacing: 0.05em;
+  color: #ffedba;
+  margin: 7px auto 3px;
+}
+.rk .mn-sky small {
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffe4b4;
+  font-size: 11px;
+}
+.rk .mn-moon {
+  border-radius: 50%;
+  border: 1px solid #eed291b0;
+  background: radial-gradient(circle at 30% 30%, #443361, #0b0816);
+  box-shadow:
+    0 0 0 4px #15101d,
+    0 0 0 5px #eed29177,
+    0 3px 35px #a885ffba;
+  color: #ffe1a6;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 22px;
+}
+.rk .mn p {
+  font: 15px/1.4 Keeper;
+  color: #ece6f8;
+  margin: 11px 0;
+}
+.rk .mn-board,
+.rk .mn-dates {
+  display: grid;
+  gap: 5px;
+}
+.rk .mn-board {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rk .mn-board > div {
+  display: grid;
+  grid-template-rows: 24px 36px 24px;
+  border: 1px solid #ecbd794f;
+  background: linear-gradient(#2e1522, #18141d, #101f36);
+  border-radius: 9px;
+  place-items: center;
+  padding: 5px;
+}
+.rk .mn-board b {
+  color: #ffad92;
+  font: 700 21px Georgia;
+}
+.rk .mn-board b:last-child {
+  color: #93e8ff;
+}
+.rk .mn-board span {
+  color: #f8e2bc;
+  font: small-caps bold 14px Georgia;
+}
+.rk .mn-dates {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 16px auto 0;
+}
+.rk .mn-dates button {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  padding: 8px 0;
+  background: #191726;
+  border-radius: 7px;
+  min-width: 0;
+  border: 1px solid #e4d3ff1c;
+}
+.rk .mn-dates button[aria-pressed="true"] {
+  border-color: #ffdc98;
+  color: #ffe8bd;
+  background: #352338;
+}
+.rk .mn-dates small {
+  font: 11px Keeper;
+  letter-spacing: 0;
+  color: #e0cfe7;
+}
+.rk .mn > small {
+  margin: 6px 0 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+}
+.rk .mn-share button {
+  background: #2e2343;
+  border-radius: 9px;
+  border: 1px solid #986cbb;
+  color: #f4dfac;
+  padding: 11px 18px;
+  font-weight: 700;
+}
+.rk .mn-share {
+  width: min(330px, 100%);
+}
+@media (max-height: 720px) {
+  .rk .mn-moon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+  }
+  .rk .mn-sky {
+    padding-block: 15px 4px;
+  }
+  .rk .mn-sky h3 {
+    font-size: 36px;
+  }
+  .rk .mn p {
+    font-size: 14px;
+    margin: 8px 0;
+  }
+}

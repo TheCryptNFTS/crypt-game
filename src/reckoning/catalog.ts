@@ -168,14 +168,29 @@ export function archetype(f: number, index: number) {
         [152, 150, 153, 147],
         [154, 148, 149, 153],
       ][index];
-    return divine.concat([0, 1, 2, 4, 5, 6, 7, 9].map((i) => base * 29 + i));
+    const allies = [
+      [0, 1, 3, 14, 5, 6, 7, 9],
+      [0, 1, 2, 4, 5, 6, 7, 9],
+      [12, 22, 2, 23, 5, 24, 25, 19],
+    ][index];
+    return divine.concat(allies.map((i) => base * 29 + i));
   }
+  if (f === 1 && index === 2)
+    return [30, 51, 52, 31, 33, 53, 16, 36, 54, 38, 55, 56];
   const kits = [
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     [0, 12, 13, 14, 3, 15, 16, 17, 8, 19, 20, 21],
     [1, 22, 23, 2, 4, 24, 28, 7, 25, 9, 26, 27],
   ];
-  return kits[index].map((i) => f * 29 + i);
+  // Override only the named library presets. Saved decks contain explicit IDs.
+  const signature: Record<number, number[]> = {
+    2: [1, 22, 23, 2, 4, 24, 28, 7, 25, 9, 26, 11],
+    4: [0, 12, 13, 14, 3, 7, 16, 17, 8, 19, 20, 21],
+    7: [0, 12, 13, 14, 3, 6, 16, 9, 8, 10, 20, 21],
+    12: [0, 1, 2, 3, 4, 5, 6, 7, 8, 25, 10, 11],
+    13: [0, 12, 13, 2, 3, 15, 16, 17, 25, 19, 20, 21],
+  };
+  return (signature[f * 3 + index] ?? kits[index]).map((i) => f * 29 + i);
 }
 export const deckFor = (f: number) =>
   Array.from({ length: 12 }, (_, i) => 29 * f + i);

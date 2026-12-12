@@ -1,3 +1,6 @@
+import { Midnight } from "./Midnight";
+import { complete, night, nextNight, type Notebook } from "./nightBook";
+import "./midnight.css";
 import { TrophyCase } from "./TrophyCase";
 import { lastTurn, featuredTurn } from "./lastTurn";
 import { oracles } from "./oracles";
@@ -25,7 +28,7 @@ import {
   type Frame,
 } from "./expedition";
 import { outcome, scores } from "./engine";
-import { archetype } from "./catalog";
+import { archetype, schools } from "./catalog";
 import { personalities } from "./ai";
 import { Relic, Ambience } from "./Theatre";
 
@@ -170,8 +173,41 @@ export default function Reckoning() {
         .catch(() => online(false));
   }, []);
   const [ending, putEnding] = useState("");
-  function rewind(input: string) {
+  const [journal, writeJournal] = useState(() =>
+    read<Notebook>("midnight", {}),
+  );
+  const [date, dayChanged] = useState(today);
+  useEffect(() => {
+    const timer = setInterval(() => dayChanged(today()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  function spar(i: number, seed = Math.floor(Math.random() * 2 ** 32)) {
+    if (!validDeck(draft)) return;
+    const rival = archetype(Math.floor(i / 3), i % 3);
+    setGame({
+      d: start(seed, draft, rival),
+      mode: "Practice",
+      played: [],
+      n: i,
+      custom: draft,
+      gain: 0,
+    });
+    print("Practice vs " + schools.flat()[i] + " · No rewards or rating");
+    guide(false);
+    setError("");
+    show("");
+    bump((v) => v + 1);
+  }
+  function rewind(input: string, nightDay?: string) {
     try {
+      const sharedDate = input
+        .trim()
+        .match(/(?:^|#|\s)midnight=(\d{4}-\d\d-\d\d)$/)?.[1];
+      if (sharedDate && sharedDate <= today() && night(sharedDate)) {
+        nightDay = sharedDate;
+        input = night(sharedDate)!.code;
+        track("midnightOpen");
+      }
       const lockedTurn = lastTurn(input);
       setGame({
         d: lockedTurn.d,
@@ -179,7 +215,8 @@ export default function Reckoning() {
         custom: lockedTurn.deck,
         lockedTurn,
         turnCode: lockedTurn.code,
-        mode: "Final turn",
+        mode: nightDay ? "Midnight" : "Final turn",
+        nightDay,
         played: [],
         gain: 0,
       });
@@ -188,7 +225,7 @@ export default function Reckoning() {
       setError("");
       print("Practice · No rewards or rating");
       bump((v) => v + 1);
-      track("lastStart");
+      track(nightDay ? "midnightStart" : "lastStart");
     } catch {
       tell(
         "Couldn’t replay that turn. Copy the complete code from a solo result.",
@@ -209,6 +246,12 @@ export default function Reckoning() {
   useEffect(() => {
     if (!store.checked) return;
     const params = new URLSearchParams(location.hash.slice(1));
+    const onDate = params.get("midnight");
+    if (onDate && onDate <= today() && night(onDate)) {
+      track("midnightOpen");
+      rewind(night(onDate)!.code, onDate);
+      return;
+    }
     if (params.has("last")) {
       rewind(params.get("last")!);
       return;
@@ -402,8 +445,17 @@ export default function Reckoning() {
   }
   function commit(m: Match) {
     if (m.lockedTurn) {
-      if (m.d.over) track("lastFinish");
-    } else if (m.d.over && m.mode !== "Pass & play") award(m);
+      if (m.d.over && m.nightDay) {
+        const next = complete(journal, m.nightDay, scores(m.d));
+        m.report = next[m.nightDay];
+        writeJournal(next);
+        if (!save("midnight", next))
+          print("Progress lasts until this tab closes");
+        track("midnightFinish");
+        if (outcome(scores(m.d)) > 0) track("midnightWin");
+      } else if (m.d.over) track("lastFinish");
+    } else if (m.d.over && m.mode !== "Pass & play" && m.mode !== "Practice")
+      award(m);
     setGame(m);
   }
   function receive(data: any) {
@@ -547,6 +599,7 @@ export default function Reckoning() {
   function leave() {
     if (
       match &&
+      match.mode !== "Practice" &&
       !match.lockedTurn &&
       !match.d.over &&
       match.mode !== "Pass & play"
@@ -562,7 +615,7 @@ export default function Reckoning() {
     setGame(null);
     show("");
     setError("");
-    nav(0);
+    nav(match?.mode === "Practice" ? 2 : 0);
   }
   function toggleSound() {
     update({ sound: !p.sound });
@@ -707,11 +760,12 @@ export default function Reckoning() {
           <Battle
             key={version}
             match={match}
-            rewind={rewind}
+            rewind={(code) => rewind(code, match.nightDay)}
             again={again}
             receipt={receipt}
             guided={guided}
             deck={
+              match.mode === "Practice" ||
               match.lockedTurn ||
               match.mode === "Keeper duel" ||
               match.mode === "Spotlight"
@@ -726,8 +780,32 @@ export default function Reckoning() {
             roomData={net}
             commit={commit}
             leave={leave}
-            replay={() => {
-              if (match.lockedTurn) rewind(match.lockedTurn.code);
+            nextNight={
+              match.nightDay && match.report?.firstWin
+                ? nextNight(journal, date)
+                : undefined
+            }
+            playNight={(day) => rewind(night(day)!.code, day)}
+            studyNight={() => {
+              if (
+                !match.nightDay ||
+                !match.report ||
+                match.report.firstWin ||
+                match.report.assisted
+              )
+                return;
+              const report = { ...match.report, assisted: true };
+              const next = { ...journal, [match.nightDay]: report };
+              writeJournal(next);
+              if (!save("midnight", next))
+                print("Progress lasts until this tab closes");
+              setGame({ ...match, report });
+            }}
+            replay={(same = false) => {
+              if (match.mode === "Practice")
+                spar(match.n!, same ? match.d.seed : undefined);
+              else if (match.lockedTurn)
+                rewind(match.lockedTurn.code, match.nightDay);
               else if (match.mode === "Creator Cup") {
                 leave();
                 vault("Rivals");
@@ -945,14 +1023,19 @@ export default function Reckoning() {
                       <Icon name="next" />
                     </button>
                     <div className="rk-pair">
-                      <button onClick={() => openMatch("Daily Trial")}>
+                      <button
+                        onClick={() => {
+                          dayChanged(today());
+                          show("daily");
+                        }}
+                      >
                         <Icon name="moon" />
                         <span>
-                          Daily Trial
+                          Daily
                           <small>
-                            {p.day === today()
-                              ? "Best · " + p.dailyScore + " power"
-                              : "Shared puzzle"}
+                            {journal[date]?.firstWin
+                              ? "✓ Puzzle solved"
+                              : "Midnight puzzle"}
                           </small>
                         </span>
                       </button>
@@ -1082,6 +1165,7 @@ export default function Reckoning() {
                         ))}
                       </div>
                       <DeckTools
+                        test={spar}
                         draft={draft}
                         edit={(a) => {
                           restore(draft);
@@ -1530,6 +1614,18 @@ export default function Reckoning() {
                     Switch portrait
                   </button>
                 )}
+              </Modal>
+            )}
+            {popup === "daily" && (
+              <Modal title="Daily challenges" close={() => show("")}>
+                <Midnight
+                  day={date}
+                  key={date}
+                  book={journal}
+                  start={(day) => rewind(night(day)!.code, day)}
+                  full={() => openMatch("Daily Trial")}
+                  best={p.day === date ? p.dailyScore : undefined}
+                />
               </Modal>
             )}
             {popup === "versus" && (

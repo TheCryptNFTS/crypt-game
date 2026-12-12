@@ -69,9 +69,12 @@ describe("tweetUrl", () => {
 describe("copyToClipboard", () => {
   const g = globalThis as Record<string, unknown>;
 
+  beforeEach(() => {
+    vi.stubGlobal("navigator", undefined);
+    vi.stubGlobal("document", undefined);
+  });
   afterEach(() => {
-    delete g.navigator;
-    delete g.document;
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -110,12 +113,11 @@ describe("shareOrCopy", () => {
   const g = globalThis as Record<string, unknown>;
 
   beforeEach(() => {
-    delete g.navigator;
-    delete g.document;
+    vi.stubGlobal("navigator", undefined);
+    vi.stubGlobal("document", undefined);
   });
   afterEach(() => {
-    delete g.navigator;
-    delete g.document;
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
