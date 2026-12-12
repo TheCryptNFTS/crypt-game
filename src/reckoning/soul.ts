@@ -70,6 +70,7 @@ export function calendar(now: number) {
 }
 export type Pull = { id: number; t: number; extra?: boolean };
 export type Wallet = {
+  reads?: number;
   companions: number[];
   events: number[];
   observed: number;
@@ -287,6 +288,7 @@ export function earn(
   )
     return v;
   v.today++;
+  if (win && d.sides[0].caught) v.reads = (v.reads || 0) + 1;
   delete v.foilTrial;
   v.count++;
   v.weekly++;

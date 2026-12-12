@@ -135,7 +135,10 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
   ]);
   const unseen = cards
     .filter(
-      (c) => allowed.has(c.f) && !foe.lanes.flat().some((u) => u.id === c.id),
+      (c) =>
+        allowed.has(c.f) &&
+        c.id !== foe.buriedId &&
+        !foe.lanes.flat().some((u) => u.id === c.id),
     )
     .map((c) => c.id);
   const reserve = cards
@@ -146,34 +149,47 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
         !me.lanes.flat().some((u) => u.id === c.id),
     )
     .map((c) => c.id);
-  const samples = Array.from({ length: level > 1 ? 6 : 3 }, (_, idx) => {
+  // Evaluate both legal returns with identical hand samples, independent of private information.
+  const exits = foe.used
+    ? lanes.filter((l) => l !== foe.origin && room(publicSide, l))
+    : [];
+  const count = round === 6 ? (level > 1 ? 10 : 5) : level > 1 ? 6 : 3;
+  const samples = Array.from({ length: count }, (_, idx) => {
     const pool = shuffle(unseen, rng);
     const their = {
       ...publicSide,
       hand: pool.slice(0, 4),
       deck: pool.slice(4, 5),
     };
-    if (foe.used) {
-      const options = lanes.filter((l) => room(their, l) && l !== foe.origin);
-      if (options.length && pool.length > 5)
-        Object.assign(their, {
-          grave: {
-            from: 0,
-            to:
-              foe.omen != null && options.includes(foe.omen) && rng() < 0.48
-                ? foe.omen
-                : options[Math.floor(rng() * options.length)],
-            unit: { id: foe.buriedId ?? pool[5], t: 1 },
-          },
-        });
-    }
-    const sample = {
-      ...state,
-      seed: seed + idx,
-      sides: [{ ...me, deck: shuffle(reserve, rng).slice(0, 1) }, their],
-    };
-    return { sample, rival: planAI(sample, 1, idx % 3) };
-  });
+    const mine = { ...me, deck: shuffle(reserve, rng).slice(0, 1) };
+    const split = round === 6 && exits.length === 2;
+    const choices = split
+      ? exits
+      : [exits.includes(foe.omen!) ? foe.omen : exits[idx % exits.length]];
+    return choices.map((to) => {
+      const grave =
+        to == null
+          ? undefined
+          : {
+              from: foe.origin ?? 0,
+              to,
+              unit: { id: foe.buriedId ?? pool[5], t: 1 },
+            };
+      const sample: Duel = {
+        ...state,
+        seed: seed + idx,
+        sides: [mine, { ...their, grave }],
+      };
+      const weight = !split
+        ? 1
+        : foe.omen == null
+          ? 0.5
+          : to === foe.omen
+            ? 0.74
+            : 0.26;
+      return { sample, rival: planAI(sample, 1, idx % 3), weight };
+    });
+  }).flat();
   const set = new Map<string, Plan>();
   function consider(p: Plan) {
     set.set(JSON.stringify(p), p);
@@ -209,14 +225,14 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
   for (const move of set.values()) {
     const p = swear(move);
     let value = 0;
-    for (const { sample, rival } of samples) {
+    for (const { sample, rival, weight } of samples) {
       let next = resolve(sample, [p, rival], false);
       function evaluate(g: Duel) {
         const m = scores(g),
           gap = m[0].map((n, l) => n - m[1][l]);
         return (
           gap.reduce((n, x) => n + Math.tanh(x / 6) * 6 + x * 0.24, 0) +
-          (g.over ? outcome(m) * 24 : 0)
+          (g.over ? outcome(m) * 60 : 0)
         );
       }
       let v = evaluate(next);
@@ -224,10 +240,10 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
         next = resolve(next, [planAI(next, 0, 2), planAI(next, 1, 1)], false);
         v = v * 0.42 + 0.77 * evaluate(next);
       }
-      value += v;
+      value += v * weight;
     }
     const spent = p.plays.reduce((a, [id]) => a + cards[id].cost, 0);
-    value /= samples.length;
+    value /= count;
     value += spent * (persona === 0 ? 1.5 : persona === 3 ? -0.18 : 0.5);
     if (p.bury)
       value +=
@@ -242,7 +258,7 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
       if (persona === 2) value += foe.lanes[l].length * 0.6;
       if (persona === 4 && cards[id].effect === "prophet") value += 3;
     }
-    if (level === 1) value += rng() * 3.8;
+    if (level === 1 && round < 6) value += rng() * 3.8;
     if (value > best) {
       winner = p;
       best = value;

@@ -1,3 +1,4 @@
+import { TrophyCase } from "./TrophyCase";
 import React, { useState, useEffect } from "react";
 import { track } from "./Research";
 import { oracles } from "./oracles";
@@ -218,6 +219,7 @@ export function Rivals({
           {id ? "Arena · " + id : "Local collector"}
         </div>
         <h3>{v.name}</h3>
+        <TrophyCase v={v} />
         <small>
           {v.career} lifetime DP · {v.gods.length} Gods defeated ·{" "}
           {Object.keys(v.wear).length}/155 discovered
@@ -248,7 +250,8 @@ export function Rivals({
               checked={open}
               onChange={(e) => publish(e.target.checked)}
             />{" "}
-            Publish my profile, showcase, stats and equipped deck to the arena
+            Publish my profile, honours, showcase, stats and equipped deck to
+            the arena
           </label>
         )}
         <button
@@ -318,7 +321,21 @@ export function Rivals({
                 {r.mode} ·{" "}
                 {r.result > 0 ? "Win" : r.result < 0 ? "Loss" : "Draw"}
               </h3>
-              <ExportArt deck={deck} frames={r.frames} tag={id} />
+              {r.turnCode && (
+                <button
+                  className="rk-line"
+                  onClick={() =>
+                    copyText(
+                      (id
+                        ? location.origin + location.pathname + "#last="
+                        : "") + r.turnCode,
+                    ).then(() => say("Final turn copied"))
+                  }
+                >
+                  Copy final turn
+                </button>
+              )}
+              <ExportArt deck={r.deck || deck} frames={r.frames} tag={id} />
             </div>
           ))}
         </details>
@@ -513,6 +530,16 @@ export function Rivals({
                 {person.name}
               </b>
               <p>
+                {!!person.form?.length && (
+                  <span className="form-strip">
+                    Last {person.form.length}{" "}
+                    {person.form.map((x: string, i: number) => (
+                      <b key={i} data-result={x}>
+                        {x}
+                      </b>
+                    ))}
+                  </span>
+                )}
                 {person.record[0]} wins · {person.record[1]} draws ·{" "}
                 {person.record[2]} losses
               </p>
@@ -551,6 +578,9 @@ export function Rivals({
           {town?.person && (
             <div className="sb-tile">
               <h3>{town.person.name}</h3>
+              {!!town.person.badges?.length && (
+                <div className="ribbon">✦ {town.person.badges.join(" · ")}</div>
+              )}
               {town.person.honor != null && (
                 <small>✦ {oracles[town.person.honor - 145][0]}</small>
               )}

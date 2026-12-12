@@ -1,3 +1,4 @@
+import { honours } from "../src/reckoning/honors";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { validDeck, cards, deckFor, archetype } from "../src/reckoning/catalog";
 import {
@@ -54,6 +55,7 @@ type Ticket = {
 type Offer = { ref: string; from: string; id: number; t: number; want: number };
 type User = {
   circle?: string[];
+  form?: Record<string, string[]>;
   series?: Record<string, [number, number, number]>;
   orderReward?: string;
   dare?: {
@@ -166,7 +168,10 @@ export class Soulhouse {
       if (!player.circle?.includes(other)) continue;
       const records = (player.series ??= {});
       const row = (records[other] ??= [0, 0, 0]);
-      row[1 - Math.sign(sign * result)]++;
+      const index = 1 - Math.sign(sign * result);
+      row[index]++;
+      const form = (player.form ??= {});
+      form[other] = [...(form[other] || []), ["W", "D", "L"][index]].slice(-5);
     }
   }
   profile(id: string, now: number, ratings: Record<string, number>) {
@@ -175,6 +180,9 @@ export class Soulhouse {
     return {
       id,
       style: v.style,
+      badges: honours(v)
+        .filter((x) => x.earned)
+        .map((x) => x.name),
       honor: v.honor,
       name: v.name,
       display: v.display.map((i) => ({ id: i, t: v.wear[i] })),
@@ -245,6 +253,7 @@ export class Soulhouse {
       } else {
         u.circle = saved.filter((k) => k !== c.id);
         if (u.series) delete u.series[c.id];
+        if (u.form) delete u.form[c.id];
       }
     } else if (op === "orderChest") {
       check(
@@ -323,6 +332,7 @@ export class Soulhouse {
             other?.v.published &&
             other.circle?.includes(id)
           ),
+          form: u.form?.[k] || [],
           record: u.series?.[k] || [0, 0, 0],
           visible: !!other?.v.published,
         };

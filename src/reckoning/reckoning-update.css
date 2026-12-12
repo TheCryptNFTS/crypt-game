@@ -1,0 +1,449 @@
+.rk .deck-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 7px;
+}
+.rk .deck-list > div {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(105deg, #202537, #10111b);
+  border: 1px solid #c5a57b45;
+}
+.rk .deck-list button {
+  min-height: 47px;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-start;
+  min-width: 0;
+  text-align: left;
+  flex: 1;
+  align-items: center;
+}
+.rk .deck-list button + button {
+  flex: 0 0 32px;
+  color: #dfbb89;
+  font-size: 22px;
+  justify-content: center;
+}
+.rk .deck-list img {
+  width: 34px;
+  height: 47px;
+  object-fit: cover;
+}
+.rk .deck-list span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rk .deck-list b {
+  color: #fff2d4;
+  font: 600 13px Keeper;
+  overflow-wrap: anywhere;
+}
+.rk .deck-list small {
+  font: 11px Keeper;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #c5ccdf;
+}
+.rk .costs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.rk .costs button {
+  flex: 1;
+  min-height: 40px;
+  background: #161925;
+  border: 1px solid #c7b38a47;
+  color: #dbdfeb;
+  border-radius: 8px;
+}
+.rk .costs button[aria-pressed="true"] {
+  background: #f5d699;
+  color: #150c10;
+}
+.rk .case,
+.rk .last-offer {
+  margin: 14px auto;
+  padding: 16px;
+  background: radial-gradient(ellipse at top, #392b46, #141322 78%);
+  border: 1px solid #dcc49c66;
+  border-radius: 14px;
+}
+.rk .case > small,
+.rk .case strong,
+.rk .ribbon {
+  color: #ffda99;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+}
+.rk .case summary {
+  cursor: pointer;
+  color: #e3cfef;
+  font-size: 14px;
+  padding: 9px 0;
+}
+.rk .case details div {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+.rk .case progress {
+  width: 100%;
+  height: 7px;
+  accent-color: #efc477;
+}
+.rk .seals,
+.rk .form-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px auto;
+}
+.rk .seals {
+  justify-content: space-evenly;
+}
+.rk .seals span {
+  display: grid;
+  place-items: center;
+  color: #aaa1b7;
+  border: 3px double #85788e;
+  border-radius: 50%;
+  width: min(14vw, 64px);
+  aspect-ratio: 1;
+  font: 28px Georgia;
+  background: #0b0913;
+}
+.rk .seals .held {
+  background: radial-gradient(#845637, #2c1121);
+  color: #fff1a8;
+  border-color: #ffdb88;
+  box-shadow: 0 0 16px #ffa33066;
+}
+.rk .form-strip b {
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #474355;
+  color: white;
+}
+.rk .form-strip [data-result="W"] {
+  background: #155363;
+}
+.rk .form-strip [data-result="L"] {
+  background: #823742;
+}
+.rk .last-offer button,
+.rk .last-offer small {
+  margin: 6px auto;
+}
+.rk .ward-stakes,
+.rk .placement,
+.rk .turn-feedback small {
+  display: block;
+  color: #decdff;
+  font: 13px Keeper;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+.rk button:has(.ward-stakes) {
+  display: block;
+  padding: 10px 5px;
+}
+.rk .rk-gold .ward-stakes {
+  color: #362238;
+}
+.rk .turn-feedback {
+  border-inline: 2px solid #f3cb76;
+  color: #ffe5b5;
+  background: #251933e8;
+  padding: 7px 14px;
+  font-size: 14px;
+  text-align: center;
+}
+.rk .score-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 14px Keeper;
+  padding: 6px;
+  color: #eee7ff;
+}
+.rk .score-switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: #aa79dc;
+}
+.rk .rk-fight {
+  background:
+    radial-gradient(ellipse at center, #130e1a40, #06060dea 83%),
+    var(--crypt) center/cover;
+}
+.rk .rk-lane {
+  border-radius: 10px 10px 18px 18px;
+}
+.rk .rk-lane .rk-site {
+  background: linear-gradient(
+    180deg,
+    #2d2131,
+    #110f1d 40%,
+    #141120 66%,
+    #322938
+  );
+}
+.rk .rk-lane.ahead .rk-site b:not(.enemy),
+.rk .rk-lane.behind .rk-site b.enemy {
+  color: white;
+  border-color: var(--claim);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--claim) 42%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--claim) 48%, transparent);
+}
+.rk .control-mark {
+  position: absolute;
+  right: 12%;
+  bottom: 1%;
+  color: var(--claim);
+  font: 11px Georgia;
+  text-shadow: 0 0 6px currentColor;
+}
+.rk .behind .control-mark {
+  bottom: auto;
+  top: 1%;
+}
+.rk .rk-lane .rk-unit {
+  box-shadow:
+    0 2px 0 #514134,
+    0 4px 1px #090510,
+    0 7px 12px #020207c9;
+}
+.rk .rk-half .rk-unit b {
+  min-width: 19px;
+  text-align: center;
+  border-top: 1px solid #fee2a787;
+  border-left: 1px solid #fee2a787;
+  line-height: 1.13;
+  color: #fff7e7;
+}
+.rk .swing {
+  position: absolute;
+  z-index: 7;
+  left: 6%;
+  bottom: 0;
+  font: 700 clamp(16px, 2.5vw, 26px) Georgia;
+  color: #acf5ff;
+  text-shadow:
+    0 0 5px black,
+    1px 2px 3px black;
+  animation: gain 0.73s both;
+}
+.rk .swing.s1 {
+  top: 0;
+  bottom: auto;
+  color: #ffaf92;
+  --rise: 24px;
+}
+@keyframes gain {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, -24px);
+  }
+  28%,
+  69% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 2px;
+  }
+}
+.rk .fracture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+  animation: shatter 0.7s both;
+}
+.rk .fracture i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11%;
+  height: 24%;
+  transform-origin: center top;
+  clip-path: polygon(0 50%, 38% 32%, 61% 63%, 100% 100%);
+  background: linear-gradient(72deg, #fff9d8, var(--claim) 60%, transparent);
+  transform: rotate(var(--angle)) scale(var(--scale));
+}
+@keyframes shatter {
+  0% {
+    scale: 0.1;
+    opacity: 0;
+  }
+  34% {
+    opacity: 0.85;
+  }
+  to {
+    scale: 2.3;
+    opacity: 0;
+  }
+}
+.rk .oracle-rise strong {
+  text-align: center;
+  font-size: clamp(24px, min(7.3vw, 6vh), 60px);
+  animation: rising-verdict 2.72s both;
+}
+.rk .oracle-rise .return-caption {
+  color: #f6dcad;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font: 12px Keeper;
+}
+.rk .rising-card .verdict {
+  color: #ffe6ae;
+  font: 13px Keeper;
+  text-align: center;
+  animation: rising-verdict 2.72s both;
+}
+@keyframes rising-verdict {
+  0%,
+  31% {
+    opacity: 0;
+    scale: 0.86;
+  }
+  43% {
+    opacity: 1;
+    scale: 1.04;
+  }
+  53%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.rk .rk-drop .placement {
+  font-size: 12px;
+  color: #fff6e4;
+  line-height: 1.32;
+  text-shadow: 0 1px 3px #000;
+}
+.rk .rk-drop span {
+  background: #130f1fe8;
+  display: block;
+  padding: 9px;
+  border: 1px solid #fff1c4a6;
+  border-radius: 10px;
+  color: #ffe5a8;
+}
+.rk :is(button, summary, input, select):focus-visible {
+  outline: 3px solid #ffd488;
+  outline-offset: 2px;
+}
+@media (max-width: 420px) {
+  .rk .deck-list {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rk .deck-list button + button {
+    flex-basis: 29px;
+  }
+  .rk .deck-list img {
+    width: 28px;
+  }
+  .rk .deck-list small {
+    font-size: 10px;
+  }
+  .rk .deck-list b {
+    font-size: 12px;
+  }
+  .rk .rk-chips {
+    gap: 6px;
+  }
+  .rk .rk-chips button {
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk *,
+  .rk *:after,
+  .rk *:before {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .rk .fracture,
+  .rk .swing {
+    display: none;
+  }
+}
+.rk .rk-cover.result {
+  justify-content: safe center;
+  padding-block: max(env(safe-area-inset-top), 14px)
+    max(env(safe-area-inset-bottom), 14px);
+}
+.rk .rk-cover.result > * {
+  flex-shrink: 0;
+}
+.rk .loadouts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.rk .loadouts button {
+  padding: 6px 3px;
+  flex-direction: column;
+  gap: 2px;
+}
+.rk .loadouts small {
+  color: inherit;
+  opacity: 0.8;
+  letter-spacing: 0;
+}
+.rk .rk-drop {
+  width: 90%;
+  min-width: 0;
+  padding: 3px;
+  box-shadow: 0 3px 18px #03010ab5;
+}
+.rk .rk-drop span {
+  padding: 7px 0;
+  width: 100%;
+}
+.rk .rk-drop .placement {
+  margin-top: 4px;
+  font-size: 11px;
+}
+@media (max-width: 370px) {
+  .rk .deck-list {
+    grid-template-columns: 1fr;
+  }
+  .rk .loadouts button {
+    font-size: 12px;
+  }
+}
+.rk .rk-lane.target .rk-drop {
+  z-index: 8;
+}
+.rk .review-pick {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding-block: 6px;
+}
+.rk .review-pick img {
+  width: 42px;
+  aspect-ratio: 5/6;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid #cca970;
+}
+.rk .review-pick b {
+  margin-right: auto;
+}

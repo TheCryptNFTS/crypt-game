@@ -1,12 +1,22 @@
 # The Crypt · Eclipse
 
-## New in Eclipse
+## Final Turn playtest
+
+- Start with **Versus → Try the 0–3 comeback**. Play the last round of a real solo loss. The hand, board and hidden rival move are fixed. A win beats a draw, then power margin breaks equal results. Flip the outcome by winning two lanes even if you trail in total power.
+- Finish a **Solo duel**. Replay round six or use **Analyse the final turn** to evaluate alternative legal moves against that fixed reply. Search stops around 1,200 finishes. The analysis is available only after a result and makes no claim to optimal play. Practice does not earn currency, study duel completions or rating.
+- In **Share highlight**, copy the final-turn code or hosted link. Friends can paste a code into Versus. Sharing includes the deck, seed and moves. Practice re-shares use your new score. A replay is a friendly puzzle with no leaderboard or prize. Do not use it as a proof of competitive results. Existing local and online saves stay separate.
+- Check Profile for five visible honours. Successful Wards in eligible wins start counting with this release. Other honours read existing collection and raid progress. Published profiles show earned badges. Saved rivals now keep the last five results from this release onwards. Both players can request a new private duel after finishing all six rounds. The rematch keeps the decks and series score, deals fresh hands and uses a new room. Ranked matches are excluded.
+- The opt-in report counts final-turn copies, starts, completions, browsers reaching ten eligible matches in a day and browsers starting another solo duel after the daily reward limit. These are browser counts. Rematches and local replays do not demonstrate referrals. Run the report against the real playtest database separately from synthetic testing.
+- AI evaluation now samples both available returns against matched hands. In 2,000 new self-play games with seeds 1–100, 948 of 1,476 two-option Wards hit. Simply following the omen would have hit 1,060. Switching only the Ward in each such play would improve the predicting player's result 29 times and worsen it 53 times. Accuracy and match outcomes answer different questions. In a separate head-to-head comparison against ecc8221 using seeds 101–150, 20 ordered starter pairings and both bot assignments, the new bot won 1,030, lost 951 and drew 19. These are simulations.
+- Before a server update, let any active solo runs settle on the old build. The server replays earned solo matches with its own AI. Serve matching client and server versions together.
+
+## Eclipse rules
 
 - Play the guided duel or choose Learn to play → Read the grave. Burial announces an omen to both players. Telling the truth adds two power on return. Bluffing points to the other lane and gives up that bonus. Ward costs one energy in round six and pays five power on a hit.
 - Pull a God and start a Spotlight duel from the pack summary. That God arrives by round two. Saved decks stay intact. Replay the reveal in the Oracle gallery. The motion and sound use existing cards and six new arena backgrounds.
 - After the third Oracle seal, win more raids against that God using Burial. Each win earns one mark, or two for a correct Ward. Five marks unlock a title and one premium pack per God.
 - Save up to 30 public rivals. Mutual saves show a friend badge. Completed six-round meetings build your head-to-head record. The monthly Order reward requires five personal points and fifty combined points.
-- Run `node --import tsx scripts/eclipse-check.cjs` for 100 seeds across twenty ordered starter matchups. In 2,000 bot games the five decks won 383 to 411 of their 800 appearances each. Of 1,512 Ward attempts with two possible destinations, 981 hit. Another 42 had a forced destination. Replaying the last turn with the same plays and no Ward changed 306 outcomes. The bots weight the clue. These figures cannot establish human fairness, replay demand or retention.
+- Run `node --import tsx scripts/eclipse-check.cjs` to reproduce 2,000 self-play games. The five starters won between 379 and 420 of their 800 appearances. Removing Ward while keeping all other moves fixed changed 331 outcomes. This test covers the five starter decks and the standard bot only.
 - Each Arena needs exclusive access to its own local data directory. A second writer exits at startup. This build is for single-server playtests. Test recovery from a separate backup before opening the server to players.
 
 
@@ -30,7 +40,7 @@ The twelve etched cards and Crown variants use illustrations from The Crypt’s 
 2. Start **Learn to play** or try **Enter the Descent → Puzzles → After the storm**. A first solution awards 80 local XP, 50 Souls and 25 DeadPoints. Repeating it earns nothing and has no effect on duel wins, streaks or mastery.
 3. Open **Vault → Album**. Select an edition, equip it, pin it to your showcase, recycle a spare or craft a missing finish. Three pins and five wishlist entries are supported. Turn a spare into Shards or exchange it with an arena collector.
 4. **Vault → Season** shows daily rewards, the weekly God, a fortnightly Eclipse duel, four monthly story passages, five season portraits and the free season track. **Honours** retains the earlier XP missions and badges.
-5. Select **Share highlight** after a match. Export a portrait PNG or record an animated recap from revealed board snapshots. Clips are silent and use the recording format supported by the browser. Native sharing appears when the device supports sharing files. Saving or copying always requires an explicit player action.
+5. Select **Share highlight** after a match. Export a portrait PNG or record an animated recap from revealed board snapshots. Clips have optional original synthesised music where supported and use the recording format supported by the browser. Native sharing appears when the device supports sharing files. Saving or copying always requires an explicit player action.
 6. **Rivals** lets you copy an equipped deck challenge. On hosted builds, share the generated link. On a downloaded copy, paste the deck code into another copy. A challenger plays the deck against AI. A saved clip's challenge uses the currently equipped deck, which can differ from the deck in a puzzle or event.
 
 7. Open **Learn to play → Try a final-round Burial**. For a winning demonstration, play Ascent on the right and The Monk on the left. Echo returns on the right at the final reveal. Fast effects and reduced motion skip the interlude. Recorded highlights include the return when the match frames contain one.

@@ -1,3 +1,4 @@
+import { highlightScore } from "./score";
 import { oracleArt } from "./oracles";
 import { track } from "./Research";
 import React, { useState, useContext } from "react";
@@ -25,6 +26,7 @@ export async function copyText(s: string) {
   }
 }
 type Props = {
+  last?: string;
   deck: number[];
   frames?: Frame[];
   pulls?: Pull[];
@@ -129,7 +131,7 @@ function design(
   const logo = images.get(-1);
   if (logo) g.drawImage(logo, 190, 42, 340, 105);
   else type("THE CRYPT", 117, 52, gold, 360, 660, true);
-  type("S O U L B O U N D", 175, 20, "#e4ba8b");
+  type("E C L I P S E", 175, 20, "#e4ba8b");
   if (frames.length) {
     const n = Math.min(
         frames.length - 1,
@@ -191,7 +193,9 @@ function design(
       type(places[f.sites[l]]?.[0] || "Sealed", 655, 24, gold, x, 184, true);
     }
     if (last && f.returns?.length) {
-      const rise = f.returns.find((s) => s.side === 0) || f.returns[0];
+      const rise =
+        f.returns.find((s) => s.side === (f.ward != null ? 1 : 0)) ||
+        f.returns[0];
       const k = Math.min(
         1,
         Math.max(0, (time * (frames.length + 0.85) - n) * 1.65),
@@ -281,6 +285,7 @@ function design(
   type(code, 1213, 26, "#c5c6d2");
 }
 export function ExportArt({
+  last,
   deck,
   frames = [],
   pulls = [],
@@ -293,6 +298,7 @@ export function ExportArt({
     [file, offer] = useState<File>();
   const code = challenge(deck),
     url = link(deck, tag);
+  const [music, setMusic] = useState(true);
   const video =
     typeof MediaRecorder !== "undefined" &&
     typeof HTMLCanvasElement.prototype.captureStream === "function";
@@ -301,7 +307,17 @@ export function ExportArt({
     offer(undefined);
     say(movie ? "Recording your highlight…" : "Preparing image…");
     let stream: MediaStream | undefined;
+    let ac: AudioContext | undefined;
     try {
+      if (movie && music && window.AudioContext) {
+        try {
+          ac = new AudioContext();
+          await ac.resume();
+        } catch {
+          void ac?.close();
+          ac = undefined;
+        }
+      }
       const c = document.createElement("canvas");
       c.width = 720;
       c.height = 1280;
@@ -339,11 +355,19 @@ export function ExportArt({
       if (movie) {
         stream = c.captureStream(30);
         const mimeType = [
+          ...(ac
+            ? [
+                "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
+                "video/webm;codecs=vp8,opus",
+              ]
+            : []),
           "video/mp4;codecs=avc1.42E01F",
           "video/webm;codecs=vp8",
           "video/webm",
           "video/mp4",
         ].find((t) => MediaRecorder.isTypeSupported(t));
+        const dest = ac?.createMediaStreamDestination();
+        if (dest) stream.addTrack(dest.stream.getAudioTracks()[0]);
         const rec = new MediaRecorder(stream, {
           mimeType,
           videoBitsPerSecond: 4000000,
@@ -359,6 +383,15 @@ export function ExportArt({
         rec.start();
         const start = performance.now(),
           duration = frames.length ? 8500 : 6200;
+        const final = frames[frames.length - 1];
+        if (ac && dest)
+          highlightScore(
+            ac,
+            dest,
+            duration / 1000,
+            !final || outcome(final.m) > 0,
+            final?.ward != null,
+          );
         await new Promise<void>((ok) => {
           function animate() {
             const t = Math.min(1, (performance.now() - start) / duration);
@@ -380,7 +413,7 @@ export function ExportArt({
       offer(
         new File(
           [blob],
-          "Crypt-Soulbound." +
+          "Crypt-Reckoning." +
             (movie ? (blob.type.includes("mp4") ? "mp4" : "webm") : "png"),
           { type: blob.type },
         ),
@@ -390,12 +423,23 @@ export function ExportArt({
     } catch {
       say("Export unavailable here. Try an image or copy your challenge.");
     } finally {
+      void ac?.close();
       stream?.getTracks().forEach((t) => t.stop());
       set(false);
     }
   }
   return (
     <div className="sb-export">
+      {video && window.AudioContext && (
+        <label className="score-switch">
+          <input
+            type="checkbox"
+            checked={music}
+            onChange={(e) => setMusic(e.target.checked)}
+          />
+          Include original music in clip
+        </label>
+      )}
       <div className="rk-chips">
         <button disabled={busy} onClick={() => make(false)}>
           Make image
@@ -434,7 +478,9 @@ export function ExportArt({
                 navigator
                   .share({
                     files: [file],
-                    text: "The Crypt · Challenge my deck " + url,
+                    text: last
+                      ? "One turn left. Can you beat my result? " + last
+                      : "The Crypt · Challenge my deck " + url,
                   })
                   .then(() => track("share"))
                   .catch(() => {})

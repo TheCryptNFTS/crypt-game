@@ -1,5 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 const events = [
+  "lastCopy",
+  "lastStart",
+  "lastFinish",
+  "postCap",
+  "tenthDuel",
   "visit",
   "referred",
   "accept",
@@ -150,6 +155,15 @@ export function report(rows: Row[], time = Date.now()) {
         .length,
       finished: users.filter((a) => has(a, "referred") && has(a, "finish"))
         .length,
+    },
+    finalTurn: {
+      copiers: count("lastCopy"),
+      players: count("lastStart"),
+      finishers: count("lastFinish"),
+    },
+    returnPlay: {
+      tenFullDuelsOneDay: count("tenthDuel"),
+      startedAfterDailyRewardLimit: count("postCap"),
     },
     eclipse: {
       markedWards: tally("omenWard"),

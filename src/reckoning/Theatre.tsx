@@ -1,3 +1,4 @@
+import { voice, hall } from "./score";
 import { legends, skinOf } from "./lineage";
 import { awakenedArt } from "./soul";
 import { oracleArt } from "./oracles";
@@ -245,7 +246,8 @@ export function Ambience({
     const ac = (audio ??= new AudioContext());
     const bus = ac.createGain();
     bus.connect(ac.destination);
-    bus.gain.value = 0.55;
+    bus.gain.value = 0.54;
+    const chapel = hall(ac, bus);
     const unlock = () => {
       if (ac.state === "suspended") void ac.resume();
     };
@@ -276,6 +278,35 @@ export function Ambience({
       if (next < ac.currentTime) next = ac.currentTime + 0.025;
       while (next < ac.currentTime + 0.22) {
         const root = 55 * 2 ** ([0, -2, -5, -7][Math.floor(step / 8) % 4] / 12);
+        if (step % 8 === 0) {
+          voice(ac, chapel, "strings", root * 2, next, span * 10, 0.116, -0.38);
+          voice(
+            ac,
+            chapel,
+            "strings",
+            root * 3,
+            next + span * 0.48,
+            span * 9,
+            0.071,
+            0.46,
+          );
+        }
+        if (step % 8 === (phase === 3 ? 4 : 0))
+          voice(
+            ac,
+            chapel,
+            "bell",
+            root * 4,
+            next,
+            span * 6,
+            0.072,
+            Math.sin(step * 0.2) * 0.6,
+          );
+        if (
+          phase &&
+          (step % 8 === 0 || step % 8 === 5 || (phase > 1 && step % 8 === 7))
+        )
+          voice(ac, chapel, "drum", step % 8 === 0 ? 56 : 78, next, 0.5, 0.17);
         if (step % 8 === 0)
           for (const r of [1, 1.5, 2.01])
             tone(
@@ -513,11 +544,35 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
     const w = (el.width = el.clientWidth),
       h = (el.height = el.clientHeight),
       start = performance.now();
+    const scale = Math.min(2, devicePixelRatio || 1);
+    el.width = Math.round(w * scale);
+    el.height = Math.round(h * scale);
+    ctx.scale(scale, scale);
     const life = rising ? 2780 : god !== undefined ? 1870 : 670;
     if (sound && god !== undefined && !rising) anthem(god);
+    if (sound && window.AudioContext) audio ??= new AudioContext();
     if (sound && audio) {
       const a = audio,
         t = a.currentTime;
+      if (rising) {
+        const pos = (d.sides[0].ward ?? 1) - 1;
+        voice(a, a.destination, "drum", 60, t + 0.31, 0.8, 0.2);
+        voice(a, a.destination, "drum", 49, t + 0.93, 0.98, 0.25);
+        for (const [i, r] of (d.sides[0].caught
+          ? [1, 1.5, 2.5]
+          : [1, 1.2, 1.5]
+        ).entries())
+          voice(
+            a,
+            a.destination,
+            "bell",
+            220 * r,
+            t + 0.94 + i * 0.11,
+            1.69,
+            0.088,
+            pos * 0.42,
+          );
+      }
       tone(a, a.destination, 146 + f * 14, t, 0.34, 0.13, 0, "sine", 35);
       if (rising || god !== undefined)
         for (let i = 0; i < 5; i++)
@@ -554,7 +609,42 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
         g.lineWidth = 1 + (i % 3);
         g.stroke();
       }
-      if (divine >= 0) {
+      if (rising) {
+        const t0 = Math.min(1, t * 2.6),
+          cy = h * 0.5;
+        g.save();
+        for (const { side, l, u } of souls) {
+          const left = (w - Math.min(w, 920)) / 2,
+            dx = Math.min(w, 920) / 3;
+          const y = cy + (side ? -0.17 : 0.17) * h;
+          g.strokeStyle = g.fillStyle = side ? "#ffad95" : "#76eeff";
+          const x = left + (u.burialFrom! + 0.5) * dx;
+          const tx = left + (l + 0.5) * dx;
+          for (let n = 0; n < 48; n++) {
+            const p = Math.max(0, t0 - n * 0.006),
+              q = Math.sin(Math.PI * p);
+            const px = x + (tx - x) * p,
+              py = y + q * (side ? -1 : 1) * h * 0.14;
+            g.globalAlpha = (1 - n / 48) * Math.max(0, 1 - t * 1.65);
+            g.beginPath();
+            g.arc(px, py, Math.max(0.25, 4 - n * 0.076), 0, Math.PI * 2);
+            g.fill();
+          }
+          if (d.sides[1 - side].caught) {
+            const k = Math.max(0, Math.min(1, (t - 0.33) * 2.5));
+            g.globalAlpha = Math.sin(k * Math.PI);
+            g.strokeStyle = "#ffdf89";
+            g.lineWidth = 2;
+            for (let j = 0; j < 3; j++) {
+              g.beginPath();
+              g.arc(tx, y, k * (42 + 12 * j), 0, Math.PI * 2);
+              g.stroke();
+            }
+          }
+        }
+        g.restore();
+      }
+      if (divine >= 0 && !rising) {
         invocation(g, divine, w, h, t);
         g.save();
         g.translate(w / 2, h * 0.45);
@@ -586,6 +676,7 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
       {rising && (
         <div className="oracle-rise" role="status">
           <div className="halo-ring" />
+          <small className="return-caption">Round VI · The graves open</small>
           <strong>
             {d.sides[0].caught
               ? "Ward struck · +5"
@@ -606,6 +697,14 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
                   <Face id={u.id} edition={-1} />
                 )}
                 <b>{places[d.sites[l]][0]}</b>
+                <small className="verdict">
+                  {d.sides[side].omen == null
+                    ? "Returned"
+                    : d.sides[side].omen === l
+                      ? "True omen +2"
+                      : "Bluff"}
+                  {d.sides[1 - side].caught ? " · Caught" : ""}
+                </small>
               </div>
             ))}
           </div>

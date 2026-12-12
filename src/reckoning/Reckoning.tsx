@@ -1,9 +1,11 @@
+import { TrophyCase } from "./TrophyCase";
+import { lastTurn, featuredTurn } from "./lastTurn";
 import { oracles } from "./oracles";
 import { spotlight, spotlightDeck } from "./engine";
 import { Keepers } from "./Keepers";
 import { legends } from "./lineage";
 import { awakenedArt } from "./soul";
-import { KeeperArt } from "./visual";
+import { KeeperArt, art } from "./visual";
 import { Study, Recovery, useStudy, track } from "./Research";
 import { useVault } from "./useVault";
 import { Vault, Pack, Grim, Coins } from "./Vault";
@@ -62,6 +64,7 @@ import "./reckoning.css";
 import "./descent.css";
 import "./keepers.css";
 import "./eclipse.css";
+import "./reckoning-update.css";
 const tabs = ["Play", "Collection", "Decks", "Vault", "Profile"];
 const frames = ["Gold", "Frost", "Ember", "Amethyst"];
 const missions = [
@@ -100,6 +103,8 @@ export default function Reckoning() {
     [tab, go] = useState(0),
     [popup, show] = useState(""),
     [match, setMatch] = useState<Match | null>(null);
+  const [removed, restore] = useState<number[] | null>(null);
+  const [cost, byCost] = useState(0);
   const [draft, edit] = useState<number[]>(p.decks[p.active]),
     [filter, filterBy] = useState(-1),
     [query, search] = useState(""),
@@ -164,7 +169,35 @@ export default function Reckoning() {
         })
         .catch(() => online(false));
   }, []);
+  const [ending, putEnding] = useState("");
+  function rewind(input: string) {
+    try {
+      const lockedTurn = lastTurn(input);
+      setGame({
+        d: lockedTurn.d,
+        frames: lockedTurn.frames,
+        custom: lockedTurn.deck,
+        lockedTurn,
+        turnCode: lockedTurn.code,
+        mode: "Final turn",
+        played: [],
+        gain: 0,
+      });
+      guide(false);
+      show("");
+      setError("");
+      print("Practice · No rewards or rating");
+      bump((v) => v + 1);
+      track("lastStart");
+    } catch {
+      tell(
+        "Couldn’t replay that turn. Copy the complete code from a solo result.",
+      );
+      setError("Check the final-turn code.");
+    }
+  }
   function nav(i: number) {
+    byCost(0);
     go(i);
     show("");
     filterBy(-1);
@@ -176,6 +209,10 @@ export default function Reckoning() {
   useEffect(() => {
     if (!store.checked) return;
     const params = new URLSearchParams(location.hash.slice(1));
+    if (params.has("last")) {
+      rewind(params.get("last")!);
+      return;
+    }
     if (
       decode(params.get("deck") || "") ||
       params.get("show") ||
@@ -219,7 +256,14 @@ export default function Reckoning() {
       };
     }
     if (m.mode !== "Pass & play") {
-      if (current.current?.d.over) track("rematch");
+      if (current.current?.d.over && !current.current.lockedTurn)
+        track("rematch");
+      if (
+        v.today >= 20 &&
+        m.mode === "Solo duel" &&
+        v.day === calendar(Date.now()).day
+      )
+        track("postCap");
       track("start");
       if (lesson) track("guide");
     }
@@ -322,6 +366,8 @@ export default function Reckoning() {
     q.records = [
       {
         time: Date.now(),
+        turnCode: m.turnCode,
+        deck: m.turnCode ? deck : undefined,
         result,
         mode: m.mode,
         frames: m.frames || [frame(m.d)],
@@ -355,7 +401,9 @@ export default function Reckoning() {
     update(q);
   }
   function commit(m: Match) {
-    if (m.d.over && m.mode !== "Pass & play") award(m);
+    if (m.lockedTurn) {
+      if (m.d.over) track("lastFinish");
+    } else if (m.d.over && m.mode !== "Pass & play") award(m);
     setGame(m);
   }
   function receive(data: any) {
@@ -415,7 +463,12 @@ export default function Reckoning() {
     }
   }
   useEffect(() => {
-    if (!net?.code || net.forfeit || net.game?.over) return;
+    if (
+      !net?.code ||
+      net.forfeit ||
+      (net.game?.over && (net.ranked || net.seconds <= 0))
+    )
+      return;
     let active = true;
     const serial = request.current;
     const interval = setInterval(async () => {
@@ -423,9 +476,24 @@ export default function Reckoning() {
       inflight.current = true;
       try {
         const v = await rpc("state", { code: net.code });
-        if (active && serial === request.current) receive(v);
+        if (active && serial === request.current) {
+          if (v.next && net.game?.over && net.requested) {
+            const joined = await rpc("state", { code: v.next });
+            if (active && serial === request.current) {
+              request.current++;
+              setGame(null);
+              bump((x) => x + 1);
+              track("rematch");
+              receive(joined);
+            }
+          } else receive(v);
+        }
       } catch (e) {
-        if (active) setError((e as Error).message);
+        if (active) {
+          if (net.game?.over && (e as Error).message === "Room closed")
+            setNet((x: any) => ({ ...x, seconds: 0 }));
+          else setError((e as Error).message);
+        }
       } finally {
         inflight.current = false;
       }
@@ -434,7 +502,26 @@ export default function Reckoning() {
       active = false;
       clearInterval(interval);
     };
-  }, [net?.code, net?.forfeit, net?.game?.over]);
+  }, [
+    net?.code,
+    net?.forfeit,
+    net?.game?.over,
+    net?.requested,
+    net?.seconds === 0,
+  ]);
+  async function again() {
+    if (!net?.code || busy) return;
+    const serial = request.current;
+    working(true);
+    try {
+      const r = await rpc("again", { code: net.code });
+      if (serial === request.current) receive(r);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      working(false);
+    }
+  }
   async function submit(plan: Plan) {
     if (!match) return;
     const code = match.code;
@@ -458,7 +545,13 @@ export default function Reckoning() {
     }
   }
   function leave() {
-    if (match && !match.d.over && match.mode !== "Pass & play") track("leave");
+    if (
+      match &&
+      !match.lockedTurn &&
+      !match.d.over &&
+      match.mode !== "Pass & play"
+    )
+      track("leave");
     if (match?.ticket && !match.d.over)
       void store.command({ op: "abandon", ticket: match.ticket });
     if (match?.run && !match.d.over && p.run)
@@ -476,6 +569,7 @@ export default function Reckoning() {
     chime(!p.sound);
   }
   function choose(id: number) {
+    restore(draft);
     if (draft.includes(id)) {
       edit(draft.filter((x) => x !== id));
       return;
@@ -497,6 +591,7 @@ export default function Reckoning() {
   }
   const list = cards.filter(
     (c) =>
+      (!cost || c.cost === cost) &&
       (filter === -1 ||
         c.f === filter ||
         (filter === -2 && p.faves.includes(c.id))) &&
@@ -536,6 +631,27 @@ export default function Reckoning() {
           ))}
         </select>
       </div>
+      <div className="costs" role="group" aria-label="Energy cost">
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <button key={i} aria-pressed={cost === i} onClick={() => byCost(i)}>
+            {i || "All"}
+          </button>
+        ))}
+      </div>
+      {!list.length && (
+        <p>
+          No cards match.{" "}
+          <button
+            onClick={() => {
+              byCost(0);
+              search("");
+              filterBy(-1);
+            }}
+          >
+            Reset filters
+          </button>
+        </p>
+      )}
       <div className="rk-grid">
         {list.map((c) => (
           <button
@@ -561,7 +677,6 @@ export default function Reckoning() {
           </button>
         ))}
       </div>
-      {!list.length && <p>No matches. Try another name or faction.</p>}
     </>
   );
   return (
@@ -592,10 +707,14 @@ export default function Reckoning() {
           <Battle
             key={version}
             match={match}
+            rewind={rewind}
+            again={again}
             receipt={receipt}
             guided={guided}
             deck={
-              match.mode === "Keeper duel" || match.mode === "Spotlight"
+              match.lockedTurn ||
+              match.mode === "Keeper duel" ||
+              match.mode === "Spotlight"
                 ? match.custom!
                 : deck
             }
@@ -608,7 +727,8 @@ export default function Reckoning() {
             commit={commit}
             leave={leave}
             replay={() => {
-              if (match.mode === "Creator Cup") {
+              if (match.lockedTurn) rewind(match.lockedTurn.code);
+              else if (match.mode === "Creator Cup") {
                 leave();
                 vault("Rivals");
               } else if (match.run) {
@@ -885,7 +1005,7 @@ export default function Reckoning() {
                       : tab === 2
                         ? "12 cards · two factions"
                         : tab === 3
-                          ? "Soulbound"
+                          ? "Eclipse"
                           : "Your record"}
                   </small>
                   <h2>
@@ -911,7 +1031,7 @@ export default function Reckoning() {
                   )}
                   {tab === 2 && (
                     <>
-                      <div className="rk-chips">
+                      <div className="rk-chips loadouts">
                         {p.decks.map((a, i) => (
                           <button
                             className={p.active === i ? "on" : ""}
@@ -919,11 +1039,13 @@ export default function Reckoning() {
                             onClick={() => {
                               update({ active: i });
                               edit(a);
+                              byCost(0);
+                              restore(null);
                               filterBy(-1);
                               search("");
                             }}
                           >
-                            {i + 1} · {factions[cards[a[0]].f]}
+                            {factions[cards[a[0]].f]} <small>{i + 1}</small>
                           </button>
                         ))}
                       </div>
@@ -934,23 +1056,49 @@ export default function Reckoning() {
                             passives[cards[draft[0]].f]
                           : "Your first card sets the commander."}
                       </p>
-                      <div className="rk-deck">
+                      <div className="deck-list">
                         {draft.map((id) => (
-                          <button
-                            key={id}
-                            aria-label={"Remove " + cards[id].name}
-                            onClick={() => choose(id)}
-                          >
-                            <Face
-                              id={id}
-                              token={p.portraits[id]}
-                              variant={p.variants[id]}
-                            />
-                            <em>×</em>
-                          </button>
+                          <div key={id}>
+                            <button
+                              aria-label={"Inspect " + cards[id].name}
+                              onClick={() => view(id)}
+                            >
+                              <img src={art(cards[id].art)} alt="" />
+                              <span>
+                                <b>{cards[id].name}</b>
+                                <small>
+                                  {cards[id].cost} cost · {cards[id].power}{" "}
+                                  power
+                                </small>
+                              </span>
+                            </button>
+                            <button
+                              aria-label={"Remove " + cards[id].name}
+                              onClick={() => choose(id)}
+                            >
+                              ×
+                            </button>
+                          </div>
                         ))}
                       </div>
-                      <DeckTools draft={draft} edit={edit} />
+                      <DeckTools
+                        draft={draft}
+                        edit={(a) => {
+                          restore(draft);
+                          edit(a);
+                        }}
+                      />
+                      {removed && (
+                        <button
+                          className="rk-line"
+                          onClick={() => {
+                            edit(removed);
+                            restore(null);
+                          }}
+                        >
+                          Undo deck change
+                        </button>
+                      )}
                       <button
                         className="rk-link"
                         onClick={() => vault("Rivals")}
@@ -959,8 +1107,20 @@ export default function Reckoning() {
                       </button>
                       <div className="rk-save">
                         <b>{draft.length}/12</b>
-                        <button onClick={() => edit([])}>Clear</button>
-                        <button onClick={() => edit(deckFor(p.active))}>
+                        <button
+                          onClick={() => {
+                            restore(draft);
+                            edit([]);
+                          }}
+                        >
+                          Clear
+                        </button>
+                        <button
+                          onClick={() => {
+                            restore(draft);
+                            edit(deckFor(p.active));
+                          }}
+                        >
                           Starter
                         </button>
                         <button
@@ -980,9 +1140,9 @@ export default function Reckoning() {
                         </button>
                       </div>
                       <p>
-                        Tap a card above to remove it. Include two 1s, a 2 and a
-                        3 for a playable opening. The first card chooses your
-                        leader. Equip before switching slots.
+                        Tap a name for abilities or × to remove. Include two 1s,
+                        a 2 and a 3 for a playable opening. The first card
+                        chooses your leader. Equip before switching slots.
                       </p>
                       {cardGrid}
                     </>
@@ -1072,6 +1232,7 @@ export default function Reckoning() {
                   )}
                   {tab === 4 && (
                     <>
+                      <TrophyCase v={v} />
                       {store.id && (
                         <div className="rk-chips">
                           <button onClick={() => show("recover")}>
@@ -1373,6 +1534,33 @@ export default function Reckoning() {
             )}
             {popup === "versus" && (
               <Modal title="Versus" close={leave}>
+                {!net && (
+                  <section className="last-offer">
+                    <b>One turn to change the result</b>
+                    <p>Replay a friend’s final round. No rewards or rating.</p>
+                    <button
+                      className="rk-line"
+                      onClick={() => rewind(featuredTurn)}
+                    >
+                      Try the 0–3 comeback
+                    </button>
+                    <div className="rk-search">
+                      <input
+                        aria-label="Final-turn code"
+                        value={ending}
+                        onChange={(e) => putEnding(e.target.value)}
+                        placeholder="Paste code or link"
+                        maxLength={600}
+                      />
+                      <button
+                        disabled={!ending.trim()}
+                        onClick={() => rewind(ending)}
+                      >
+                        Play final turn
+                      </button>
+                    </div>
+                  </section>
+                )}
                 {net ? (
                   <>
                     <h3>

@@ -258,6 +258,8 @@ export function frame(d: Duel): Frame {
   };
 }
 export type RecordItem = {
+  turnCode?: string;
+  deck?: number[];
   mode: string;
   time: number;
   result: number;

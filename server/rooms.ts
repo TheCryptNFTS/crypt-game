@@ -13,6 +13,9 @@ import {
 
 type Player = { key: string; deck: number[]; leader: number };
 type Room = {
+  again?: boolean[];
+  next?: string;
+  run?: number[];
   code: string;
   ranked: boolean;
   players: Player[];
@@ -291,7 +294,44 @@ export class Arena {
     }
     if (i < 0) throw Error("Room unavailable");
     const g = room.game;
+    if (action === "again") {
+      if (room.ranked || !g?.over || room.quit != null)
+        throw Error("Finish a private duel to request a rematch");
+      if (!room.next) {
+        const players = room.players;
+        if (
+          [...this.rooms.values()].some(
+            (r) =>
+              !r.game?.over &&
+              r.quit == null &&
+              r.players.some((p) => players.some((x) => x.key === p.key)),
+          )
+        )
+          throw Error("A player has already joined another room");
+        if (this.rooms.size >= 500) throw Error("Lobby full");
+        const again = (room.again ??= [false, false]);
+        again[i] = true;
+        this.dirty = true;
+        if (again.every(Boolean)) {
+          let code = hex(4).toUpperCase();
+          while (this.rooms.has(code)) code = hex(4).toUpperCase();
+          const [a, b] = players;
+          this.rooms.set(code, {
+            code,
+            players,
+            ranked: false,
+            plans: [null, null],
+            game: start(randomInt(2 ** 32), a.deck, b.deck, a.leader, b.leader),
+            run: room.run?.slice(),
+            until: now + 120000,
+          });
+          room.next = code;
+          room.until = now + 120000;
+        }
+      }
+    }
     if (action === "leave") {
+      if (g?.over && room.again) room.again[i] = false;
       if (!g) this.rooms.delete(room.code);
       else if (!g.over && room.quit === undefined) {
         room.quit = i;
@@ -330,6 +370,7 @@ export class Arena {
         if (room.game.over) {
           this.settle(room);
           const verdict = outcome(scores(room.game));
+          if (!room.ranked) (room.run ??= [0, 0, 0])[1 - verdict]++;
           this.house.recordSeries(
             room.players[0].key,
             room.players[1].key,
@@ -362,6 +403,10 @@ export class Arena {
       ranked: room.ranked,
       rival: room.players[1 - i] ? tag(room.players[1 - i].key) : undefined,
       locked: !!room.plans[i],
+      next: room.next,
+      requested: room.again?.[i],
+      invited: room.again?.[1 - i],
+      run: room.run && (i ? room.run.slice().reverse() : room.run),
       seconds: Math.ceil((room.until - now) / 1000),
       rating: this.ratings[key] ?? 1000,
       delta: room.delta?.[i],

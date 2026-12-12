@@ -1,3 +1,4 @@
+import { honours } from "./honors";
 import { track } from "./Research";
 import { useEffect, useRef, useState } from "react";
 import { act, earn, roll, fresh, stamp, type Wallet } from "./soul";
@@ -99,10 +100,14 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
       pack = w.free + w.premium - v.free - v.premium;
     if (w.trials?.some((n, i) => n === 5 && v.trials?.[i] !== 5))
       track("eclipseUnlock");
+    if (w.today === 10 && w.count > v.count) track("tenthDuel");
     if (v.foilTrial && !w.foilTrial && w.count > v.count) track("foilFinish");
     if (m.mode === "Creator Cup") return "Score submitted · See the cup table";
     return (
       [
+        ...honours(w)
+          .filter((x, i) => x.earned && !honours(v)[i].earned)
+          .map((x) => "✦ " + x.name + " earned"),
         ...(w.trials || []).flatMap((n, i) =>
           n > (v.trials?.[i] || 0)
             ? [

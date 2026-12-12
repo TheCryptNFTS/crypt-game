@@ -12,6 +12,10 @@ const stat = Array.from({ length: 5 }, (_, i) => [
     0,
   ]),
   matrix = stat.map(() => stat.map(() => 0));
+let follow = 0,
+  same = 0,
+  better = 0,
+  worse = 0;
 let forced = 0,
   freehit = 0,
   free = 0,
@@ -59,6 +63,15 @@ for (let a = 0; a < 5; a++)
                   forced++;
                 else {
                   free++;
+                  if (opp.omen === opp.grave.to) follow++;
+                  if (s.ward === opp.omen) same++;
+                  else {
+                    const alt = p.slice();
+                    alt[i] = { ...p[i], ward: opp.omen };
+                    const n = outcome(scores(resolve(d, alt))) * (i ? -1 : 1);
+                    if (n > r) better++;
+                    if (n < r) worse++;
+                  }
                   freehit += +!!s.caught;
                 }
               }
@@ -78,6 +91,10 @@ console.log({
   forced,
   free,
   freehit,
+  follow,
+  same,
+  better,
+  worse,
   columns: ["starter", "wins", "ties", "losses", "burials", "wards", "hits"],
   stat,
   matrix,

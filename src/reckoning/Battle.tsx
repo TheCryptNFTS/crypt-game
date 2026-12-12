@@ -3,7 +3,16 @@ import { KeeperArt, keeperSound } from "./visual";
 import { awakenedArt } from "./soul";
 import { oracleArt } from "./oracles";
 import { Wardrobe } from "./visual";
-import { ExportArt } from "./Souvenir";
+import {
+  analyse,
+  lastCode,
+  wardLesson,
+  compareTurn,
+  scoreLabel,
+  type ChallengeTurn,
+} from "./lastTurn";
+import { track } from "./Research";
+import { ExportArt, copyText } from "./Souvenir";
 import { tones } from "./soul";
 import { frame, highlights, puzzles, type Frame } from "./expedition";
 import { Reveal, Atmosphere, announce } from "./Theatre";
@@ -117,6 +126,10 @@ export function Rules() {
   );
 }
 export type Match = {
+  replies?: Plan[];
+  turnCode?: string;
+  lockedTurn?: ChallengeTurn;
+  lesson?: string;
   host?: string;
   ticket?: string;
   plans?: Plan[];
@@ -144,6 +157,8 @@ export function Battle({
   replay,
   submit,
   toggleSound,
+  again,
+  rewind,
   error,
 }: {
   receipt: string;
@@ -158,6 +173,8 @@ export function Battle({
   replay: () => void;
   submit: (plan: Plan) => Promise<void>;
   toggleSound: () => void;
+  rewind: (code: string) => void;
+  again: () => void;
   error: string;
 }) {
   const wallet = React.useContext(Wardrobe);
@@ -337,31 +354,40 @@ export function Battle({
       ? [first.current, plan]
       : [
           plan,
-          mode === "Puzzles"
-            ? empty()
-            : think(
-                d,
-                1,
-                mode === "Creator Cup"
-                  ? 2
-                  : mode === "Eclipse" || mode === "Daily Trial"
-                    ? 1
-                    : match.run
-                      ? Math.min(2, Math.floor((profile.run?.floor || 0) / 2))
-                      : mode === "God raid"
-                        ? 2
-                        : profile.level,
-                mode === "Creator Cup" || mode === "Daily Trial"
-                  ? 6
-                  : (match.persona ?? profile.persona),
-              ),
+          match.lockedTurn?.locked ??
+            (mode === "Puzzles"
+              ? empty()
+              : think(
+                  d,
+                  1,
+                  mode === "Creator Cup"
+                    ? 2
+                    : mode === "Eclipse" || mode === "Daily Trial"
+                      ? 1
+                      : match.run
+                        ? Math.min(2, Math.floor((profile.run?.floor || 0) / 2))
+                        : mode === "God raid"
+                          ? 2
+                          : profile.level,
+                  mode === "Creator Cup" || mode === "Daily Trial"
+                    ? 6
+                    : (match.persona ?? profile.persona),
+                )),
         ];
     const next = resolve(d, plans);
     reset();
     setTurn(0);
     if (local && !next.over) cover(true);
+    const replies = [...(match.replies || []), plans[1]];
+    const mine = [...(match.plans || []), plan];
     commit({
       ...match,
+      replies: mode === "Solo duel" ? replies : undefined,
+      turnCode:
+        mode === "Solo duel" && next.over
+          ? lastCode(d.seed, deck, mine, replies)
+          : (match.lockedTurn?.replyCode(plan) ?? match.turnCode),
+      lesson: next.over && !local ? wardLesson(d, plans) : "",
       d: next,
       plans: [...(match.plans || []), plan],
       frames: [...(match.frames ?? []), frame(next)],
@@ -384,7 +410,7 @@ export function Battle({
     if (roomData?.locked || waiting)
       return "Locked in · waiting for your rival";
     if (grave !== null) return "Choose a different Crypt for the return.";
-    if (picked !== null) return textOf(picked);
+    if (picked !== null) return cards[picked].name + " · " + textOf(picked);
     if (motion)
       return d.over && d.sides.some((s) => s.used)
         ? "The graves open. The buried return."
@@ -393,6 +419,8 @@ export function Battle({
             " revealed · " +
             m[0].map((v, l) => v + "–" + m[1][l]).join("   /   ");
     if (d.over) return "The final reckoning";
+    if (match.lockedTurn && !plan.plays.length && plan.ward == null)
+      return "Beat the original · " + scoreLabel(match.lockedTurn.benchmark);
     if (canWard && plan.ward !== undefined)
       return (
         "Ward · " +
@@ -521,6 +549,11 @@ export function Battle({
   };
   const score = (l: number, i: number) =>
     breakdown(board[i], board[1 - i], l, l < r ? d.sites[l] : -1);
+  const finalLink = match.turnCode
+    ? (location.protocol.startsWith("http")
+        ? location.origin + location.pathname + "#last="
+        : "") + match.turnCode
+    : "";
   const finish = d.over || roomData?.forfeit;
   return (
     <div
@@ -608,6 +641,27 @@ export function Battle({
                 (picked !== null || grave !== null) &&
                 room(staged, l) &&
                 !(grave !== null && me.lanes[l].some((u) => u.id === grave));
+              const before = match.frames?.[match.frames.length - 2]?.m;
+              const flip =
+                before &&
+                (before[0][l] - before[1][l]) * (m[0][l] - m[1][l]) < 0;
+              const lead = m[0][l] - m[1][l];
+              const projected =
+                target &&
+                picked != null &&
+                grave == null &&
+                left >= cards[picked].cost
+                  ? scores({
+                      ...d,
+                      sides: [
+                        preview(me, r, {
+                          ...plan,
+                          plays: [...plan.plays, [picked, l]],
+                        }),
+                        board[1],
+                      ],
+                    })[0][l]
+                  : null;
               const panel = (i: number) => {
                 const side = board[i],
                   a = side.lanes[l],
@@ -769,6 +823,21 @@ export function Battle({
                     fast={profile.fast}
                     lead={Math.sign(m[0][l] - m[1][l])}
                   />
+                  {motion && flip && !profile.fast && (
+                    <div className="fracture" key={"flip" + d.history.length}>
+                      {Array.from({ length: 14 }, (_, n) => (
+                        <i
+                          key={n}
+                          style={
+                            {
+                              "--angle": n * 25.7 + "deg",
+                              "--scale": 0.75 + (n % 4) * 0.21,
+                            } as React.CSSProperties
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
                   {panel(1)}
                   {!finalBoard && foe.omen === l && (
                     <span className="omen-pin">◇ Omen</span>
@@ -778,6 +847,18 @@ export function Battle({
                   )}
                   <button
                     className="rk-site"
+                    aria-label={
+                      title +
+                      " · You " +
+                      m[0][l] +
+                      ", rival " +
+                      m[1][l] +
+                      (lead === 0
+                        ? ", tied"
+                        : lead > 0
+                          ? ", ahead"
+                          : ", behind")
+                    }
                     onClick={(e) => {
                       e.stopPropagation();
                       show("lane" + l);
@@ -787,6 +868,26 @@ export function Battle({
                       {m[1][l]}
                     </b>
                     <span>{title}</span>
+                    {lead !== 0 && (
+                      <em className="control-mark" aria-hidden>
+                        ◆
+                      </em>
+                    )}
+                    {motion &&
+                      before &&
+                      !profile.fast &&
+                      [0, 1].map((i) => {
+                        const change = m[i][l] - before[i][l];
+                        return change !== 0 ? (
+                          <em
+                            className={"swing s" + i}
+                            key={d.history.length + "s" + i}
+                          >
+                            {change > 0 ? "+" : ""}
+                            {change}
+                          </em>
+                        ) : null;
+                      })}
                     {active && motion && !profile.fast && (
                       <i key={d.history.length} className="clash-ray" />
                     )}
@@ -796,13 +897,28 @@ export function Battle({
                   {target && (
                     <button
                       className="rk-drop"
-                      aria-label={"Place in " + title}
+                      aria-label={
+                        "Place in " +
+                        title +
+                        (projected != null
+                          ? ", " + projected + " before reveal"
+                          : "")
+                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         place(l);
                       }}
                     >
-                      {grave !== null ? "Bury" : "Place"}
+                      <span>
+                        {grave !== null ? "Bury" : "Place"}
+                        {projected != null && (
+                          <small className="placement">
+                            {m[0][l]} → {projected}
+                            <br />
+                            before reveal
+                          </small>
+                        )}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -921,6 +1037,7 @@ export function Battle({
                       share: "Share your duel",
                       burial: "Burial",
                       ward: "Predict the return",
+                      study: "Replay analysis",
                     } as any
                   )[dialog]
           }
@@ -928,15 +1045,50 @@ export function Battle({
         >
           {dialog === "share" && (
             <>
-              <p>
-                Export the revealed board and challenge a friend with your
-                equipped deck.
-              </p>
+              {match.turnCode ? (
+                <section className="last-offer">
+                  <h3>Can they beat your last turn?</h3>
+                  <p>
+                    Share the deck and moves from this solo duel. They get the
+                    same hand and hidden rival move. Best result wins, then
+                    power margin.
+                  </p>
+                  <button
+                    className="rk-gold"
+                    onClick={async () => {
+                      await copyText(finalLink);
+                      track("lastCopy");
+                      copy(true);
+                    }}
+                  >
+                    {copied
+                      ? "Final turn copied"
+                      : finalLink.startsWith("http")
+                        ? "Copy final-turn link"
+                        : "Copy final-turn code"}
+                  </button>
+                  {!finalLink.startsWith("http") && (
+                    <small>Paste in Versus → Play final turn.</small>
+                  )}
+                </section>
+              ) : (
+                <p>
+                  Export the revealed board and challenge a friend with your
+                  equipped deck.
+                </p>
+              )}
               <ExportArt
+                last={finalLink}
                 frames={match.frames?.length ? match.frames : [frame(d)]}
                 deck={deck}
               />
             </>
+          )}
+          {dialog === "study" && match.turnCode && (
+            <Review
+              code={match.lockedTurn?.code ?? match.turnCode}
+              replay={() => rewind(match.lockedTurn?.code ?? match.turnCode!)}
+            />
           )}
           {dialog === "rules" && (
             <>
@@ -1033,6 +1185,17 @@ export function Battle({
                   }}
                 >
                   {["Left", "Centre", "Right"][l]} · {places[d.sites[l]][0]}
+                  {foe.origin !== l && foe.lanes[l].length < 4 && (
+                    <small className="ward-stakes">
+                      {foe.omen == null
+                        ? "Possible"
+                        : foe.omen === l
+                          ? "Trust omen"
+                          : "Call bluff"}{" "}
+                      · You {m[0][l]} → {m[0][l] + 5} on hit · Rival {m[1][l]}{" "}
+                      before return
+                    </small>
+                  )}
                   {foe.origin === l
                     ? " · Left from here"
                     : foe.lanes[l].length === 4
@@ -1208,6 +1371,13 @@ export function Battle({
                 : "Echo needed your help. Try a Ward on the right."}
             </p>
           )}
+          {match.lockedTurn && (
+            <div className="turn-feedback">
+              <b>{compareTurn(m, match.lockedTurn.benchmark)}</b>
+              <small>Original · {scoreLabel(match.lockedTurn.benchmark)}</small>
+            </div>
+          )}
+          {match.lesson && <div className="turn-feedback">{match.lesson}</div>}
           <Aftermath match={match} />
           {lanes.map((l) => (
             <button
@@ -1238,21 +1408,58 @@ export function Battle({
           {!local && !roomData?.forfeit && (
             <div className="goldReceipt">{receipt}</div>
           )}
+          {online && !roomData?.ranked && d.over && (
+            <>
+              {roomData?.run && (
+                <small>
+                  Series · {roomData.run[0]} W · {roomData.run[1]} D ·{" "}
+                  {roomData.run[2]} L
+                </small>
+              )}
+              {roomData?.seconds > 0 && (
+                <button
+                  className="rk-gold"
+                  disabled={roomData.requested}
+                  onClick={again}
+                >
+                  {roomData.requested
+                    ? "Waiting for rematch"
+                    : roomData.invited
+                      ? "Accept rematch"
+                      : "Request rematch"}{" "}
+                  · {roomData.seconds}s
+                </button>
+              )}
+              {error && <small>{error}</small>}
+            </>
+          )}
           <div className="sb-final">
             <button onClick={() => show("share")}>Share highlight</button>
             {!local && <button onClick={vault}>My vault</button>}
           </div>
+          {match.turnCode && !match.lockedTurn && (
+            <button className="rk-line" onClick={() => rewind(match.turnCode!)}>
+              Replay round six · Practice
+            </button>
+          )}
           <button className="rk-gold" onClick={online ? leave : replay}>
-            {mode === "Creator Cup"
-              ? "Back to cups"
-              : online
-                ? "Back to lobby"
-                : match.run
-                  ? profile.run
-                    ? "Continue run"
-                    : "Choose a mode"
-                  : "Play again"}
+            {match.lockedTurn
+              ? "Retry final turn"
+              : mode === "Creator Cup"
+                ? "Back to cups"
+                : online
+                  ? "Back to lobby"
+                  : match.run
+                    ? profile.run
+                      ? "Continue run"
+                      : "Choose a mode"
+                    : "Play again"}
           </button>
+          {match.turnCode && (
+            <button className="rk-line" onClick={() => show("study")}>
+              Analyse the final turn
+            </button>
+          )}
           <button className="rk-line" onClick={() => show("history")}>
             Review the duel
           </button>
@@ -1317,4 +1524,40 @@ function Aftermath({ match }: { match: Match }) {
       </span>
     </div>
   ) : null;
+}
+
+function Review({ code, replay }: { code: string; replay: () => void }) {
+  const { best, choice, checked, benchmark } = React.useMemo(
+    () => analyse(code),
+    [code],
+  );
+  const names = ["Left", "Centre", "Right"];
+  return (
+    <>
+      <p>Original · {scoreLabel(benchmark)}</p>
+      <h3>{choice ? "A stronger finish" : "No improvement found"}</h3>
+      {choice && (
+        <section className="turn-feedback">
+          {choice.plays.map(([id, l]) => (
+            <div className="review-pick" key={id}>
+              <img alt="" src={art(cards[id].art)} />
+              <b>{cards[id].name}</b> → {names[l]}
+            </div>
+          ))}
+          {!choice.plays.length && <p>Play no cards</p>}
+          <p>
+            {choice.ward == null ? "No Ward" : "Ward " + names[choice.ward]}
+          </p>
+          <b>{scoreLabel(best)}</b>
+        </section>
+      )}
+      <p>
+        Checked {checked} legal finishes against the same revealed move. A live
+        opponent could play differently.
+      </p>
+      <button className="rk-gold" onClick={replay}>
+        Try this position
+      </button>
+    </>
+  );
 }
