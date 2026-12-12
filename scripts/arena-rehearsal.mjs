@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import assert from "node:assert/strict";
-const root = resolve(process.argv[2] || "release/Soulbound-Edition-Arena");
+const root = resolve(process.argv[2] || "release/Eclipse-Arena");
 const dir = mkdtempSync(join(tmpdir(), "crypt-rehearsal-"));
 const env = { ...process.env, CRYPT_DATA: dir, HOST: "127.0.0.1", PORT: "0" };
 const proc = spawn(process.execPath, [join(root, "arena.cjs")], {

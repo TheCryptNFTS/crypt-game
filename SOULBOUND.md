@@ -1,4 +1,14 @@
-# The Crypt · Soulbound — Etched collection
+# The Crypt · Eclipse
+
+## New in Eclipse
+
+- Play the guided duel or choose Learn to play → Read the grave. Burial announces an omen to both players. Telling the truth adds two power on return. Bluffing points to the other lane and gives up that bonus. Ward costs one energy in round six and pays five power on a hit.
+- Pull a God and start a Spotlight duel from the pack summary. That God arrives by round two. Saved decks stay intact. Replay the reveal in the Oracle gallery. The motion and sound use existing cards and six new arena backgrounds.
+- After the third Oracle seal, win more raids against that God using Burial. Each win earns one mark, or two for a correct Ward. Five marks unlock a title and one premium pack per God.
+- Save up to 30 public rivals. Mutual saves show a friend badge. Completed six-round meetings build your head-to-head record. The monthly Order reward requires five personal points and fifty combined points.
+- Run `node --import tsx scripts/eclipse-check.cjs` for 100 seeds across twenty ordered starter matchups. In 2,000 bot games the five decks won 383 to 411 of their 800 appearances each. Of 1,512 Ward attempts with two possible destinations, 981 hit. Another 42 had a forced destination. Replaying the last turn with the same plays and no Ward changed 306 outcomes. The bots weight the clue. These figures cannot establish human fairness, replay demand or retention.
+- Each Arena needs exclusive access to its own local data directory. A second writer exits at startup. This build is for single-server playtests. Test recovery from a separate backup before opening the server to players.
+
 
 This playtest extends [Descent](DESCENT.md). Classic remains at `/classic`. All 155 base cards and all battle abilities are available to every player. The 1,395 standard combinations are nine cosmetic finishes applied to 155 existing illustrations. The ten Oracles add original vector designs as optional God portraits. Edition, XP mastery and original art metadata are independent. A pull does not grant NFT ownership.
 

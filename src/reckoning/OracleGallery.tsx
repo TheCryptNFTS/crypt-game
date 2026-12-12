@@ -1,3 +1,4 @@
+import { Procession } from "./Theatre";
 import React, { useState } from "react";
 import { oracleArt, oracles } from "./oracles";
 import { cards } from "./catalog";
@@ -16,6 +17,7 @@ export function OracleGallery({
   sound: boolean;
 }) {
   const [i, pick] = useState(god >= 145 && god <= 154 ? god - 145 : 0);
+  const [film, screen] = useState(false);
   const { v, command, busy } = state;
   const [title, quote, story, hue] = oracles[i],
     id = 145 + i,
@@ -47,6 +49,15 @@ export function OracleGallery({
           </button>
         ))}
       </div>
+      {film && (
+        <button
+          className="film-view"
+          aria-label="Close cinematic"
+          onClick={() => screen(false)}
+        >
+          <Procession id={id} sound={sound} done={() => screen(false)} />
+        </button>
+      )}
       <div className="oracle-panel" key={i}>
         <div className="oracle-plate">
           <img src={oracleArt(id)} alt={c.name + " Oracle illustration"} />
@@ -56,6 +67,9 @@ export function OracleGallery({
           <h3>{title}</h3>
           <em>“{quote}”</em>
           <p>{story}</p>
+          <button className="rk-link" onClick={() => screen(true)}>
+            ▷ Play cinematic
+          </button>
         </div>
       </div>
       <div className="oracle-progress">
@@ -66,6 +80,26 @@ export function OracleGallery({
         ))}{" "}
         {n}/3 seals
       </div>
+      {n === 3 && (
+        <div className="sb-tile">
+          <b>Eclipse mastery · {v.trials?.[i] || 0}/5</b>
+          {v.trials?.[i] === 5 ? (
+            <button
+              className="rk-line"
+              disabled={busy}
+              onClick={() => command({ op: "honor", id })}
+            >
+              {v.honor === id ? "Remove title" : "Equip title · " + title}
+            </button>
+          ) : (
+            <p>
+              Win a Burial raid for one mark. Catch a return in that win for a
+              second mark. Five marks earn the title “{title}” and one premium
+              pack.
+            </p>
+          )}
+        </div>
+      )}
       {n === 3 ? (
         <button
           className="rk-line"

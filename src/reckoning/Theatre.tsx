@@ -513,7 +513,8 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
     const w = (el.width = el.clientWidth),
       h = (el.height = el.clientHeight),
       start = performance.now();
-    const life = rising ? 2780 : god !== undefined ? 1510 : 670;
+    const life = rising ? 2780 : god !== undefined ? 1870 : 670;
+    if (sound && god !== undefined && !rising) anthem(god);
     if (sound && audio) {
       const a = audio,
         t = a.currentTime;
@@ -534,7 +535,7 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
     let raf = 0;
     function draw(now: number) {
       const g = ctx!,
-        t = Math.min(1, (now - start) / life);
+        t = Math.max(0, Math.min(1, (now - start) / life));
       g.clearRect(0, 0, w, h);
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = Math.sin(t * Math.PI) ** 0.65;
@@ -585,7 +586,13 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
       {rising && (
         <div className="oracle-rise" role="status">
           <div className="halo-ring" />
-          <strong>The return</strong>
+          <strong>
+            {d.sides[0].caught
+              ? "Ward struck · +5"
+              : d.sides[1].caught
+                ? "Rival Ward · +5"
+                : "The return"}
+          </strong>
           <div>
             {souls.map(({ u, side, l }) => (
               <div className="rising-card" key={side}>
@@ -606,7 +613,7 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
       )}
       {!rising && god !== undefined && (
         <div
-          className={"summon invoke" + divine}
+          className={"summon eclipse-summon invoke" + divine}
           style={{ backgroundImage: "url(" + art(cards[god].art) + ")" }}
         >
           <b>{cards[god].name}</b>
@@ -615,5 +622,141 @@ export function Reveal({ d, sound }: { d: Duel; sound: boolean }) {
       )}
       <canvas ref={canvas} />
     </div>
+  );
+}
+
+const motifs = [
+  [0, 7, 12, 11, 3],
+  [0, -5, 3, -9, -12],
+  [0, 12, 19, 16, 24],
+  [0, 6, 13, 1, 7],
+  [0, 4, 11, 16, 19],
+  [0, 7, 14, 19, 12],
+  [0, -2, 5, 10, 17],
+  [0, 3, 7, 14, 10],
+  [0, 0, 12, 7, -5],
+  [0, 7, 15, 19, 26],
+];
+function anthem(id: number) {
+  try {
+    const ac = (audio ??= new AudioContext());
+    if (ac.state === "suspended") void ac.resume();
+    const k = id - 145,
+      root = [
+        110, 82.4, 146.83, 116.54, 164.81, 123.47, 98, 110, 87.31, 130.81,
+      ][k],
+      t = ac.currentTime;
+    const out = ac.createGain();
+    out.gain.value = 0.67;
+    out.connect(ac.destination);
+    tone(ac, out, 120, t, 0.54, 0.22, 0, "sine", 27);
+    motifs[k].forEach((step, j) => {
+      const f = root * 2 ** (step / 12),
+        at = t + 0.075 + j * 0.114;
+      tone(ac, out, f, at, 1.22, 0.078, (j - 2) * 0.37, "triangle");
+      tone(ac, out, f * 3.01, at, 0.65, 0.03, (2 - j) * 0.39);
+    });
+    for (const m of [1, 1.5, 2, 3, 4.01])
+      tone(
+        ac,
+        out,
+        (root * m) / 2,
+        t + 0.54,
+        1.85,
+        0.09 / m ** 0.45,
+        Math.sin(m) * 0.6,
+      );
+    tone(ac, out, 86, t + 0.54, 0.9, 0.23, 0, "sine", 32);
+  } catch {}
+}
+export function Procession({
+  id,
+  sound,
+  done,
+}: {
+  id: number;
+  sound: boolean;
+  done: () => void;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null),
+    exit = useRef(done);
+  exit.current = done;
+  const k = id - 145;
+  useEffect(() => {
+    const el = canvas.current!,
+      g = el.getContext("2d"),
+      still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(() => exit.current(), 2400);
+    if (sound) anthem(id);
+    let raf = 0;
+    if (g && !still) {
+      const w = el.clientWidth,
+        h = el.clientHeight,
+        scale = Math.min(devicePixelRatio, 1.6),
+        tau = Math.PI * 2;
+      el.width = w * scale;
+      el.height = h * scale;
+      g.scale(scale, scale);
+      const begin = performance.now();
+      const paint = (now: number) => {
+        const t = Math.max(0, Math.min(1, (now - begin) / 2400)),
+          p = Math.min(1, t * 4),
+          r = Math.min(w * 0.46, h * 0.32);
+        g.clearRect(0, 0, w, h);
+        g.save();
+        g.globalCompositeOperation = "lighter";
+        g.globalAlpha = Math.min(1, t * 12) * (t < 0.24 ? 1 : 0.28);
+        invocation(g, k, w, h, t);
+        g.translate(w * 0.5, h * 0.45);
+        g.strokeStyle = spectrum[k];
+        g.fillStyle = "#ffe7ae";
+        g.globalAlpha = 0.76;
+        for (let j = 0; j < 3; j++) {
+          g.save();
+          g.rotate(t * (j % 2 ? -0.68 : 0.4));
+          g.lineWidth = j === 1 ? 2 : 0.7;
+          g.setLineDash(j === 1 ? [1, 6] : [r * 0.49, 4]);
+          g.beginPath();
+          g.arc(0, 0, r * (0.88 + j * 0.055) * p, 0, tau);
+          g.stroke();
+          g.restore();
+        }
+        for (let j = 0; j < 126; j++) {
+          const a = j * 2.4 + k * 0.3,
+            speed = 0.4 + ((j * 17) % 89) / 89,
+            flight = Math.max(0, t - 0.205),
+            d = (t < 0.205 ? 1 - p : flight * 3.3) * r * speed;
+          const x = Math.cos(a) * d,
+            y =
+              Math.sin(a) * d +
+              (k === 1 || k === 9 ? -1 : 1) * flight * flight * h * 0.48;
+          g.globalAlpha =
+            Math.max(0, 1 - flight * 1.32) *
+            (0.45 + 0.4 * Math.sin(j + t * 18));
+          g.fillRect(x, y, 1 + (j % 3), 1 + (j % 2));
+        }
+        g.restore();
+        if (t < 1) raf = requestAnimationFrame(paint);
+      };
+      raf = requestAnimationFrame(paint);
+    }
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [id]);
+  return (
+    <span
+      className="ec-film"
+      style={{ "--tone": spectrum[k] } as React.CSSProperties}
+    >
+      <img src={art(cards[id].art)} alt="" />
+      <canvas ref={canvas} />
+      <span className="ec-legend">
+        <small>{spells[k]}</small>
+        <strong>{cards[id].name}</strong>
+      </span>
+      <small className="ec-skip">Tap to skip</small>
+    </span>
   );
 }

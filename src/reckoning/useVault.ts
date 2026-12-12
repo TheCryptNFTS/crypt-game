@@ -46,6 +46,7 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
             };
       const { backup, ...safe } = next;
       put(safe);
+      if (c.op === "circle" && c.add) track("saveRival");
       if (c.op === "open") track("pack");
       if (c.op === "invite") track("accept");
       if (c.op === "trade") track("trade");
@@ -96,10 +97,21 @@ export function useVault(rpc: Server, notify: (s: string) => void) {
       ds = w.souls - v.souls,
       dp = w.career - v.career,
       pack = w.free + w.premium - v.free - v.premium;
+    if (w.trials?.some((n, i) => n === 5 && v.trials?.[i] !== 5))
+      track("eclipseUnlock");
     if (v.foilTrial && !w.foilTrial && w.count > v.count) track("foilFinish");
     if (m.mode === "Creator Cup") return "Score submitted · See the cup table";
     return (
       [
+        ...(w.trials || []).flatMap((n, i) =>
+          n > (v.trials?.[i] || 0)
+            ? [
+                n === 5
+                  ? "Mastery title unlocked · Vault → Oracles"
+                  : "Eclipse trial " + n + "/5",
+              ]
+            : [],
+        ),
         ...(w.seals || []).flatMap((n, i) =>
           n > (v.seals?.[i] || 0)
             ? [

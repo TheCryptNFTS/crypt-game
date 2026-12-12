@@ -1,4 +1,5 @@
 import { Concept } from "./Research";
+import { Procession } from "./Theatre";
 import { OracleGallery } from "./OracleGallery";
 import React, { useEffect, useRef, useState } from "react";
 import { art, Face, chime, textOf } from "./visual";
@@ -182,6 +183,7 @@ function Casket({ active }: { active: boolean }) {
   );
 }
 export function Pack({
+  playGod,
   state,
   p,
   close,
@@ -190,6 +192,7 @@ export function Pack({
   premium = false,
 }: Core & {
   close: () => void;
+  playGod: (id: number) => void;
   album: (n: number) => void;
   premium?: boolean;
 }) {
@@ -200,8 +203,27 @@ export function Pack({
   useEffect(() => () => clearTimeout(timer.current), []);
   const pulls = v.sealed.length ? v.sealed : v.last,
     card = pulls[step];
+  const spotlight = pulls
+    .slice()
+    .reverse()
+    .find((x) => x.id >= 145);
   const welcome = v.welcome && !premium;
+  const [skip, dismiss] = useState(-1);
+  const cinematic =
+    card &&
+    step >= 0 &&
+    step < 5 &&
+    card.id >= 145 &&
+    card.t >= 4 &&
+    !p.fast &&
+    skip !== step &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   const next = async () => {
+    if (cinematic) {
+      dismiss(step);
+      return;
+    }
     if (busy || burst) return;
     if (step === -1) {
       chime(p.sound, "unseal");
@@ -281,7 +303,36 @@ export function Pack({
             </button>
           </>
         ) : step < 5 && card ? (
-          <div className="prize" key={step}>
+          <div
+            className="prize"
+            key={step}
+            data-tier={card.t}
+            data-fast={p.fast}
+          >
+            {cinematic && (
+              <button
+                className="film-view"
+                aria-label="Skip cinematic"
+                onClick={() => dismiss(step)}
+              >
+                <Procession
+                  id={card.id}
+                  sound={p.sound}
+                  done={() => dismiss(step)}
+                />
+              </button>
+            )}
+            <div
+              className="pull-track"
+              aria-label={"Card " + (step + 1) + " of five"}
+            >
+              {pulls.map((q, i) => (
+                <i
+                  key={i}
+                  style={{ background: i <= step ? tones[q.t] : "#ffffff20" }}
+                />
+              ))}
+            </div>
             <div className="halo" />
             <div className="ringSun" />
             {card.t >= 3 && !p.fast && (
@@ -299,7 +350,12 @@ export function Pack({
                 ))}
               </div>
             )}
-            <button aria-label="Reveal next" onClick={next}>
+            <button
+              key={cinematic ? "hidden" : "shown"}
+              className="card-turn"
+              aria-label="Reveal next"
+              onClick={next}
+            >
               <Face id={card.id} large edition={card.t} />
             </button>
             <h3>{cards[card.id].name}</h3>
@@ -336,7 +392,29 @@ export function Pack({
               {pulls.filter((q) => !q.extra).length} new editions ·{" "}
               {pulls.filter((q) => q.extra).length} spares
             </p>
-            <button className="rk-gold" onClick={() => finish(pulls[4].id)}>
+            {spotlight && (
+              <>
+                <button
+                  className="rk-gold"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (v.sealed.length && !(await command({ op: "done" })))
+                      return;
+                    close();
+                    playGod(spotlight.id);
+                  }}
+                >
+                  Play {cards[spotlight.id].name} now
+                </button>
+                <small>
+                  Solo duel · Draw by round two · Your decks stay saved
+                </small>
+              </>
+            )}
+            <button
+              className={spotlight ? "rk-line" : "rk-gold"}
+              onClick={() => finish(pulls[4].id)}
+            >
               View in album
             </button>
             <button className="rk-line" onClick={() => finish()}>
@@ -448,7 +526,7 @@ export function Vault({
         >
           {panel === "Oracles"
             ? "‹ Back to season"
-            : "✦  Oracles · Earn ten illustrations through Burial  ›"}
+            : "✦  Oracles · Ten Gods and mastery trials  ›"}
         </button>
       )}
       {panel === "Oracles" && (
@@ -920,6 +998,7 @@ export function Vault({
       </small>
       {pack >= 0 && (
         <Pack
+          playGod={(id) => launch("Spotlight", id - 145)}
           {...{ state, p, deck }}
           premium={pack === 1}
           close={() => show(-1)}

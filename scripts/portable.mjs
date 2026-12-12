@@ -56,7 +56,7 @@ for (const f of [
   "wc-defeat.jpg",
   "title-hero-loop.mp4",
   ...readdirSync("public/crypt-assets").filter((f) =>
-    /^(battlefield-.*jpg|sigil-.*png)$/.test(f),
+    /^(realm[0-5].webp|battlefield-.*jpg|sigil-.*png)$/.test(f),
   ),
   ...readdirSync("public/crypt-assets/relic").map((f) => "relic/" + f),
 ])
@@ -68,10 +68,10 @@ const js = result.outputFiles
   .find((f) => f.path.endsWith(".js"))
   .text.replaceAll("</script", "<\\/script");
 writeFileSync(
-  out + "/Crypt-Soulbound-Edition.html",
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Crypt · Soulbound</title><style>body{margin:0;background:#080b10}${css}</style><div id="root"></div><script>globalThis.cryptFiles=${JSON.stringify(files)};${js}</script></html>`,
+  out + "/Crypt-Eclipse.html",
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Crypt · Eclipse</title><style>body{margin:0;background:#080b10}${css}</style><div id="root"></div><script>globalThis.cryptFiles=${JSON.stringify(files)};${js}</script></html>`,
 );
-const dir = out + "/Soulbound-Edition-Arena";
+const dir = out + "/Eclipse-Arena";
 mkdirSync(dir, { recursive: true });
 cpSync("dist", dir + "/dist", { recursive: true });
 cpSync("SOULBOUND.md", dir + "/SOULBOUND.md");
@@ -91,7 +91,7 @@ for (const [entry, name] of [
 }
 writeFileSync(
   dir + "/START.txt",
-  `The Crypt · Soulbound
+  `The Crypt · Eclipse
 Use Node.js 24 and extract the full folder. No npm install is needed for this build.
 From this directory run
 

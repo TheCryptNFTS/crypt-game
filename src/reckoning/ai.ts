@@ -159,8 +159,11 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
         Object.assign(their, {
           grave: {
             from: 0,
-            to: options[Math.floor(rng() * options.length)],
-            unit: { id: pool[5], t: 1 },
+            to:
+              foe.omen != null && options.includes(foe.omen) && rng() < 0.48
+                ? foe.omen
+                : options[Math.floor(rng() * options.length)],
+            unit: { id: foe.buriedId ?? pool[5], t: 1 },
           },
         });
     }
@@ -245,5 +248,6 @@ export function think(d: Duel, side = 1, level = 1, persona = 6): Plan {
       best = value;
     }
   }
+  if (winner.bury) winner.bluff = rng() < (persona === 3 ? 0.46 : 0.26);
   return winner;
 }

@@ -90,7 +90,7 @@ it("awards capped daily duels, a weekly raid and milestone packs", () => {
     count: 20,
     today: 20,
     free: 5,
-    premium: 1,
+    premium: 2,
     raid: true,
   });
   expect(earn(v, now, "God raid", d)).toEqual(v);

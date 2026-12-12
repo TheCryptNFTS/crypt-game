@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { track } from "./Research";
+import { oracles } from "./oracles";
 import { cards } from "./catalog";
 import { Face } from "./visual";
 import { copyText, ExportArt, link } from "./Souvenir";
@@ -365,6 +366,31 @@ export function Rivals({
               </button>
             ))}
           </div>
+          {v.order >= 0 && (
+            <div className="sb-tile">
+              <h3>{orders[v.order]} · Monthly chest</h3>
+              <p>
+                Reach 50 ranked points together and contribute 5 to claim a
+                premium pack. You have {v.points}.
+              </p>
+              <progress
+                max={50}
+                value={Math.min(50, town?.clans?.[v.order] || 0)}
+              />
+              <button
+                className="rk-line"
+                disabled={
+                  busy ||
+                  town?.orderClaimed ||
+                  v.points < 5 ||
+                  !(town?.clans?.[v.order] >= 50)
+                }
+                onClick={() => perform({ op: "orderChest" })}
+              >
+                {town?.orderClaimed ? "Claimed" : "Claim Order chest"}
+              </button>
+            </div>
+          )}
           <h3>Community raid · {town?.raid ?? state.info.raid}/5</h3>
           <p>
             Five separate challengers must defeat this week’s God. Every
@@ -474,6 +500,44 @@ export function Rivals({
               ))}
             </div>
           )}
+          <h3>Rivals · {town?.circle?.length || 0}/30</h3>
+          <p>
+            Save public collectors to track future live duels. If both of you
+            publish and save each other, you’ll see a friend badge. Removing a
+            rival clears your record.
+          </p>
+          {town?.circle?.map((person: any) => (
+            <section key={person.id} className="sb-tile">
+              <b>
+                {person.shared ? "✦ Friend · " : ""}
+                {person.name}
+              </b>
+              <p>
+                {person.record[0]} wins · {person.record[1]} draws ·{" "}
+                {person.record[2]} losses
+              </p>
+              <div className="rk-chips">
+                {person.visible && (
+                  <button
+                    onClick={() => {
+                      find(person.id);
+                      refresh(person.id);
+                    }}
+                  >
+                    View deck
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    perform({ op: "circle", id: person.id, add: false })
+                  }
+                >
+                  Remove
+                </button>
+              </div>
+            </section>
+          ))}
           <h3>Public collectors</h3>
           <input
             aria-label="Public ID"
@@ -487,6 +551,9 @@ export function Rivals({
           {town?.person && (
             <div className="sb-tile">
               <h3>{town.person.name}</h3>
+              {town.person.honor != null && (
+                <small>✦ {oracles[town.person.honor - 145][0]}</small>
+              )}
               <p>
                 {town.person.id} · {town.person.rating} rating ·{" "}
                 {town.person.count}/155 · {town.person.gods} Gods ·{" "}
@@ -497,6 +564,18 @@ export function Rivals({
                   <Face key={x.id} id={x.id} edition={x.t} />
                 ))}
               </div>
+              {town.person.id !== id &&
+                !town.circle?.some((r: any) => r.id === town.person.id) && (
+                  <button
+                    disabled={busy}
+                    className="rk-line"
+                    onClick={() =>
+                      perform({ op: "circle", id: town.person.id, add: true })
+                    }
+                  >
+                    Save rival
+                  </button>
+                )}
               {town.person.deck && (
                 <button
                   className="rk-gold"

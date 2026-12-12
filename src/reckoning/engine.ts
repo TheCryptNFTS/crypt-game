@@ -19,6 +19,8 @@ export type Side = {
   grave?: { unit: Unit; to: number; from: number };
   used: boolean;
   origin?: number;
+  omen?: number;
+  buriedId?: number;
   ward?: number;
   caught?: boolean;
   blessed?: number;
@@ -33,6 +35,7 @@ export type Plan = {
   pledge?: number;
   plays: [number, number][];
   bury?: [number, number];
+  bluff?: boolean;
   ward?: number;
 };
 export type Duel = {
@@ -124,6 +127,11 @@ export function preview(orig: Side, r: number, p: Plan) {
     s.pledge = p.pledge;
   }
   for (const a of s.lanes) for (const u of a) if (u.loss) delete u.loss;
+  if (
+    p.bluff !== undefined &&
+    (typeof p.bluff !== "boolean" || p.bury === undefined)
+  )
+    throw Error("A bluff requires a Burial");
   if (p.bury !== undefined) {
     if (!Array.isArray(p.bury) || p.bury.length !== 2)
       throw Error("Invalid burial");
@@ -150,6 +158,8 @@ export function preview(orig: Side, r: number, p: Plan) {
     };
     s.used = true;
     s.origin = from;
+    s.buriedId = id;
+    s.omen = p.bluff ? 3 - from - to : to;
     haunt(s, s.grave.unit, from);
   }
   for (const move of p.plays) {
@@ -443,7 +453,11 @@ function nextTurn(
       }
   for (const [i, s] of sides.entries()) {
     if (plans[i].bury && log)
-      say(cards[plans[i].bury![0]].name + " was buried.");
+      say(
+        cards[plans[i].bury![0]].name +
+          " was buried. Omen · " +
+          ["Left", "Centre", "Right"][sides[i].omen!],
+      );
     if (plans[i].pledge !== undefined)
       say("Oath sworn at Crypt " + (plans[i].pledge! + 1));
     for (const { id, l, u } of triggers[i]) {
@@ -593,6 +607,16 @@ function nextTurn(
       if (s.grave) {
         const { unit, to } = s.grave;
         s.lanes[to].push({ ...unit, returned: true, burialFrom: s.grave.from });
+        if (s.omen != null) {
+          if (s.omen === to) {
+            s.echoes ??= [0, 0, 0];
+            s.echoes[to] += 2;
+          }
+          say(
+            cards[unit.id].name +
+              (s.omen === to ? " · True omen +2" : " · Bluff"),
+          );
+        }
         delete s.grave;
         if (log)
           say(
@@ -695,4 +719,18 @@ export function resolve(d: Duel, plans: Plan[], log = true): Duel {
   if (!d.variant && plans.some((p) => p.pledge !== undefined))
     throw Error("Oaths disabled");
   return nextTurn(d, sides, plans, lines, log);
+}
+
+// A solo-only deck preview. Ordinary, ranked and private deals are unchanged.
+export function spotlightDeck(id: number) {
+  if (!Number.isInteger(id) || id < 145 || id > 154)
+    throw Error("Choose a God");
+  return [id, ...deckFor(0).slice(0, 11)];
+}
+export function spotlight(seed: number, id: number) {
+  const d = start(seed, spotlightDeck(id), deckFor(1 + (seed % 4)));
+  const s = d.sides[0],
+    i = s.deck.indexOf(id);
+  if (i > 0) [s.deck[0], s.deck[i]] = [s.deck[i], s.deck[0]];
+  return d;
 }

@@ -25,6 +25,10 @@ const events = [
   "bind",
   "awaken",
   "ward",
+  "omenWard",
+  "omenHit",
+  "eclipseUnlock",
+  "saveRival",
   "hit",
   "dare",
   "answer",
@@ -146,6 +150,12 @@ export function report(rows: Row[], time = Date.now()) {
         .length,
       finished: users.filter((a) => has(a, "referred") && has(a, "finish"))
         .length,
+    },
+    eclipse: {
+      markedWards: tally("omenWard"),
+      correct: tally("omenHit"),
+      masteryUnlocks: count("eclipseUnlock"),
+      rivalSavers: count("saveRival"),
     },
     keepers: {
       chose: count("bind"),

@@ -209,12 +209,23 @@ function design(
         }
         g.translate(-360, -632);
         portrait(rise.id, 245, 484 - 24 * k, 230, 314, gold);
-        type("THE RETURN", 396, 39, gold, 360, 560, true);
+        type(
+          f.ward != null ? "WARD · +5" : "THE RETURN",
+          396,
+          39,
+          gold,
+          360,
+          560,
+          true,
+        );
         type(cards[rise.id].name, 864, 48, "#fff0c7", 360, 550, true);
         g.restore();
       }
       type(
-        cards[rise.id].name + " returned to " + places[f.sites[rise.to]][0],
+        f.ward != null
+          ? "Ward caught the return · +5 on " +
+              ["left", "centre", "right"][f.ward]
+          : cards[rise.id].name + " returned to " + places[f.sites[rise.to]][0],
         1099,
         25,
         "#e2baff",

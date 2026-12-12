@@ -88,6 +88,8 @@ export type Wallet = {
   guide?: number;
   earnedToday?: number;
   seals?: number[];
+  trials?: number[];
+  honor?: number;
   illuminated?: number[];
   welcome: boolean;
   free: number;
@@ -321,6 +323,19 @@ export function earn(
           );
         }
       }
+      if (mode === "God raid" && d.sides[0].used && old.seals?.[boss] === 3) {
+        const wins = (v.trials ??= Array(10).fill(0));
+        if (wins[boss] < 5) {
+          wins[boss] = Math.min(5, wins[boss] + (d.sides[0].caught ? 2 : 1));
+          if (wins[boss] === 5) {
+            v.premium++;
+            log(
+              v,
+              "Eclipse mastery · " + cards[d.boss].name + " · +1 premium pack",
+            );
+          }
+        }
+      }
       if (!v.raid && boss === calendar(now).boss) {
         v.raid = true;
         v.premium++;
@@ -526,6 +541,16 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
     spend(100);
     v.shards += 10;
     log(v, "100 Souls → 10 Shards");
+  } else if (op === "honor") {
+    need(
+      Number.isInteger(id) &&
+        id >= 145 &&
+        id < 155 &&
+        v.trials?.[id - 145] === 5,
+      "Complete the Eclipse trial first",
+    );
+    if (v.honor === id) delete v.honor;
+    else v.honor = id;
   } else if (op === "oracle") {
     need(
       Number.isInteger(id) &&
@@ -534,6 +559,7 @@ export function act(old: Wallet, x: Command, now: number, seed: number) {
         v.seals?.[id - 145] === 3,
       "Win three raids with Burial",
     );
+
     v.illuminated = toggle(v.illuminated || [], id, 10);
   } else if (op === "tryfoil") {
     need(!v.owned.includes(7));

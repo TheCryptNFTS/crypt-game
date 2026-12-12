@@ -185,6 +185,8 @@ export function puzzle(index: number) {
     a.used = b.used = true;
     a.origin = 0;
     b.origin = 1;
+    b.omen = 0;
+    b.buriedId = 122;
     a.grave = { unit: { id: 4, t: 2 }, to: 2, from: 0 };
     b.grave = { unit: unit(122, 9), to: 2, from: 1 };
     d.sites = [29, 29, 29];
@@ -230,6 +232,7 @@ export function puzzle(index: number) {
   return d;
 }
 export type Frame = {
+  ward?: number;
   returns?: { id: number; to: number; side: number }[];
   m: number[][];
   units: number[][][];
@@ -238,6 +241,7 @@ export type Frame = {
 };
 export function frame(d: Duel): Frame {
   return {
+    ward: d.over && d.sides[0].caught ? d.sides[0].ward : undefined,
     returns: d.over
       ? d.sides.flatMap((s, side) =>
           s.lanes.flatMap((a, to) =>

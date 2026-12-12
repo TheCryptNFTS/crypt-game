@@ -1,9 +1,23 @@
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { resolve, extname, sep } from "node:path";
 import { openArena } from "./vault-db";
 process.umask(0o077);
-const arena = openArena(process.env.CRYPT_DATA || "server/.data");
+const directory = process.env.CRYPT_DATA || "server/.data";
+mkdirSync(directory, { recursive: true, mode: 0o700 });
+// Keep a separate reservation for the lifetime of this process. Readers may still back up the live database.
+const lease = new DatabaseSync(resolve(directory, "writer.sqlite"));
+try {
+  lease.exec("BEGIN IMMEDIATE");
+} catch {
+  throw Error(
+    "Cannot reserve this Arena directory. Check for a running server.",
+  );
+}
+const arena = openArena(directory);
+
 const root = resolve("dist");
 const types: Record<string, string> = {
   ".html": "text/html",
@@ -64,6 +78,12 @@ export const server = createServer(async (req, res) => {
     .on("error", () => res.end())
     .pipe(res);
 });
+server.once("close", () => {
+  arena.db.close();
+  lease.close();
+});
+for (const signal of ["SIGTERM", "SIGINT"] as const)
+  process.once(signal, () => server.close());
 server.listen(
   Number(process.env.PORT || 4174),
   process.env.HOST || "127.0.0.1",

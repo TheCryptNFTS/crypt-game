@@ -1,3 +1,5 @@
+import { oracles } from "./oracles";
+import { spotlight, spotlightDeck } from "./engine";
 import { Keepers } from "./Keepers";
 import { legends } from "./lineage";
 import { awakenedArt } from "./soul";
@@ -59,6 +61,7 @@ import {
 import "./reckoning.css";
 import "./descent.css";
 import "./keepers.css";
+import "./eclipse.css";
 const tabs = ["Play", "Collection", "Decks", "Vault", "Profile"];
 const frames = ["Gold", "Frost", "Ember", "Amethyst"];
 const missions = [
@@ -246,6 +249,19 @@ export default function Reckoning() {
   function launch(mode: string, n = 0, custom?: number[], host?: string) {
     const seed = Math.floor(Math.random() * 2 ** 32),
       run = p.run?.kind === mode ? p.run : undefined;
+    if (mode === "Spotlight") {
+      void enter(
+        {
+          d: spotlight(seed, 145 + n),
+          n,
+          mode,
+          played: [],
+          custom: spotlightDeck(145 + n),
+        },
+        !p.tutorial,
+      );
+      return;
+    }
     const d = run
       ? expedition(run, n)
       : mode === "Challenge"
@@ -293,6 +309,14 @@ export default function Reckoning() {
     if (win) track("win");
     if (m.d.sides[0].ward != null) track("ward");
     if (m.d.sides[0].caught) track("hit");
+    if (
+      m.mode !== "Puzzles" &&
+      m.d.sides[0].ward != null &&
+      m.d.sides[1].omen != null
+    ) {
+      track("omenWard");
+      if (m.d.sides[0].caught) track("omenHit");
+    }
     if (m.d.sides[0].used) track("burial");
     const q = reward(before, m.d, m.mode, m.played, rating);
     q.records = [
@@ -570,7 +594,11 @@ export default function Reckoning() {
             match={match}
             receipt={receipt}
             guided={guided}
-            deck={match.mode === "Keeper duel" ? match.custom! : deck}
+            deck={
+              match.mode === "Keeper duel" || match.mode === "Spotlight"
+                ? match.custom!
+                : deck
+            }
             vault={() => {
               leave();
               vault();
@@ -623,7 +651,9 @@ export default function Reckoning() {
                           : "Gravekeeper"}
                   </b>
                   <small>
-                    Level {level} · {p.xp} XP
+                    {v.honor != null
+                      ? oracles[v.honor - 145][0]
+                      : "Level " + level + " · " + p.xp + " XP"}
                   </small>
                 </span>
               </button>
@@ -686,7 +716,7 @@ export default function Reckoning() {
                   </div>
                   <div className="rk-headline">
                     <div className="rk-kicker">
-                      The Crypt <span>✦</span> Soulbound
+                      The Crypt <span>✦</span> Eclipse
                     </div>
                     <h1>
                       <img
@@ -739,7 +769,7 @@ export default function Reckoning() {
                       onClick={() => openMatch("Solo duel", !p.tutorial)}
                     >
                       <Icon name="play" size={25} />
-                      Play duel
+                      {p.tutorial ? "Play duel" : "Play guided duel"}
                     </button>
                     <button
                       className="harvest"
@@ -1172,6 +1202,7 @@ export default function Reckoning() {
             </nav>
             {popup === "pack" && (
               <Pack
+                playGod={(id) => launch("Spotlight", id - 145)}
                 state={store}
                 p={p}
                 premium={!v.free && !!v.premium}
@@ -1212,8 +1243,9 @@ export default function Reckoning() {
                   <KeeperArt i={0} />
                 </div>
                 <p>
-                  Win two of the three Crypts in six rounds. Bury a card to
-                  bring it back elsewhere on the final turn.
+                  Win two of three Crypts after six rounds. Play a glowing card
+                  into a lane. The higher total wins that lane. During rounds
+                  two to five you can bury an ally for a surprise return.
                 </p>
                 <button
                   className="rk-gold"

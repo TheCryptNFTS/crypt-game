@@ -102,9 +102,11 @@ export function Rules() {
       </p>
       <h3>Reveal order</h3>
       <p>
-        In round six, spend one energy on a Ward to predict a rival’s Burial. A
-        correct prediction adds five power at the destination. A miss loses that
-        energy.
+        When you bury a card an omen marks its return. Keep it true for +2 at
+        the destination or tap Bluff before locking to mark the other Crypt
+        instead. In round six, spend one energy on a Ward to predict a rival’s
+        Burial. A correct prediction adds five power at the destination. A miss
+        loses that energy.
       </p>
       <p>
         Silence and rewinds resolve first, then allied triggers in play order,
@@ -251,7 +253,7 @@ export function Battle({
             ? 3050
             : 2050
           : d.flash?.some((id) => cards[id].f === 5)
-            ? 1570
+            ? 1910
             : 740,
     );
     return () => {
@@ -396,6 +398,12 @@ export function Battle({
         "Ward · " +
         places[d.sites[plan.ward]][0] +
         " · Correct prediction adds 5 power"
+      );
+    if (canWard && left > 0 && foe.omen != null)
+      return (
+        "Omen · " +
+        ["Left", "Centre", "Right"][foe.omen] +
+        " · Ward for +5 or call the bluff."
       );
     if (canWard && left > 0)
       return "Predict their return for +5. Tap Ward to spend 1 energy.";
@@ -592,7 +600,8 @@ export function Battle({
           )}
           <div className="rk-board">
             {lanes.map((l) => {
-              const active = l < r,
+              const realm = (Math.max(0, d.sites[0]) + l * 5) % 6,
+                active = l < r,
                 site = d.sites[l],
                 title = active ? places[site][0] : "Awakens R" + (l + 1);
               const target =
@@ -734,6 +743,9 @@ export function Battle({
                 <div
                   key={l}
                   data-lane={l}
+                  data-realm={realm}
+                  data-sealed={!active}
+                  data-still={profile.fast}
                   className={
                     "rk-lane " +
                     (target ? "target " : "") +
@@ -747,17 +759,7 @@ export function Battle({
                   style={
                     {
                       "--scene":
-                        "url(" +
-                        asset(
-                          [
-                            "gold-sovereignty-district.jpg",
-                            "the-crypt-entrance.jpg",
-                            "battlefield-stable.jpg",
-                            "battlefield-collapsed.jpg",
-                            "battlefield-corrupted.jpg",
-                          ][active ? site % 5 : 2],
-                        ) +
-                        ")",
+                        "url(" + asset("realm" + realm + ".webp") + ")",
                     } as React.CSSProperties
                   }
                 >
@@ -768,6 +770,12 @@ export function Battle({
                     lead={Math.sign(m[0][l] - m[1][l])}
                   />
                   {panel(1)}
+                  {!finalBoard && foe.omen === l && (
+                    <span className="omen-pin">◇ Omen</span>
+                  )}
+                  {plan.ward === l && (
+                    <span className="omen-pin own">Ward</span>
+                  )}
                   <button
                     className="rk-site"
                     onClick={(e) => {
@@ -779,6 +787,9 @@ export function Battle({
                       {m[1][l]}
                     </b>
                     <span>{title}</span>
+                    {active && motion && !profile.fast && (
+                      <i key={d.history.length} className="clash-ray" />
+                    )}
                     <b key={"me" + m[0][l]}>{m[0][l]}</b>
                   </button>
                   {panel(0)}
@@ -798,7 +809,11 @@ export function Battle({
               );
             })}
           </div>
-          {motion && !profile.fast && <Reveal d={d} sound={profile.sound} />}
+          {motion &&
+            !profile.fast &&
+            !window.matchMedia("(prefers-reduced-motion: reduce)").matches && (
+              <Reveal d={d} sound={profile.sound} />
+            )}
           <div className="rk-controls">
             <button className="rk-player" onClick={() => show("command")}>
               <img src={art(me.leader * 36 + 3)} alt="" />
@@ -843,7 +858,20 @@ export function Battle({
             </button>
           </div>
           <div className="rk-hint" role="status">
-            {tell()}
+            {plan.bury && !lock ? (
+              <button
+                className="omen-switch"
+                onClick={() => setPlan({ ...plan, bluff: !plan.bluff })}
+                aria-pressed={!!plan.bluff}
+              >
+                Show {["left", "centre", "right"][staged.omen!]} ·{" "}
+                {plan.bluff
+                  ? "Bluff active · Tap for true +2"
+                  : "True +2 · Tap to bluff"}
+              </button>
+            ) : (
+              tell()
+            )}
           </div>
           <div className="rk-hand">
             {mode === "Puzzles" && match.n === 3 ? (
@@ -852,7 +880,7 @@ export function Battle({
                 <span>
                   {plan.ward === 2
                     ? "Perfect. Tap Finish to bring Echo back with five extra power."
-                    : "They left the centre. The left is full. Tap Ward and choose the right Crypt."}
+                    : "The omen says left, but that lane is full. Call the bluff. Tap Ward and choose right."}
                 </span>
               </div>
             ) : (
@@ -969,6 +997,19 @@ export function Battle({
           )}
           {dialog === "ward" && (
             <>
+              {foe.omen != null && (
+                <div className="omen-read">
+                  <b>
+                    {cards[foe.buriedId!].name} · {cards[foe.buriedId!].power}{" "}
+                    base power
+                  </b>
+                  <p>
+                    The omen points {["left", "centre", "right"][foe.omen]}. A
+                    true omen adds 2 there. A bluff points the wrong way and
+                    forfeits the bonus.
+                  </p>
+                </div>
+              )}
               <p>
                 Spend 1 energy to mark a Crypt. If your rival’s buried card
                 returns there, you gain 5 power there. A miss spends the energy.
@@ -1143,6 +1184,20 @@ export function Battle({
                     {local ? "P" + (i + 1) : i ? "Rival" : "Your"} Ward ·{" "}
                     {["Left", "Centre", "Right"][s.ward]} ·{" "}
                     {s.caught ? "Hit +5" : "Miss"}
+                  </small>
+                ),
+            )}
+          {d.over &&
+            d.sides.map(
+              (s, i) =>
+                s.omen != null &&
+                s.buriedId != null && (
+                  <small key={"omen" + i}>
+                    {local ? "P" + (i + 1) : i ? "Rival" : "Your"}{" "}
+                    {cards[s.buriedId].name} ·{" "}
+                    {s.lanes[s.omen].some((x) => x.burialFrom != null)
+                      ? "True omen +2"
+                      : "Bluff"}
                   </small>
                 ),
             )}

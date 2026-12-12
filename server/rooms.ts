@@ -321,7 +321,7 @@ export class Arena {
         plays: x.plan.plays,
         pledge: x.plan.pledge,
         ward: x.plan.ward,
-        ...(x.plan.bury ? { bury: x.plan.bury } : {}),
+        ...(x.plan.bury ? { bury: x.plan.bury, bluff: x.plan.bluff } : {}),
       };
       if (room.plans.every(Boolean)) {
         room.game = resolve(g, room.plans as Plan[]);
@@ -330,6 +330,12 @@ export class Arena {
         if (room.game.over) {
           this.settle(room);
           const verdict = outcome(scores(room.game));
+          this.house.recordSeries(
+            room.players[0].key,
+            room.players[1].key,
+            verdict,
+            now,
+          );
           for (const [watcher, prediction] of Object.entries(room.picks || {}))
             if (verdict === (prediction === 0 ? 1 : -1)) {
               const observer = this.house.user(tag(watcher), now);

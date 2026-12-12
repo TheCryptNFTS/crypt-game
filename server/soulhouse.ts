@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { validDeck, cards, deckFor, archetype } from "../src/reckoning/catalog";
 import {
+  spotlight,
   daily,
   daySeed,
   empty,
@@ -52,6 +53,9 @@ type Ticket = {
 };
 type Offer = { ref: string; from: string; id: number; t: number; want: number };
 type User = {
+  circle?: string[];
+  series?: Record<string, [number, number, number]>;
+  orderReward?: string;
   dare?: {
     seal: string;
     to: number;
@@ -152,12 +156,26 @@ export class Soulhouse {
     u.v = v;
     u.rev++;
   }
+  recordSeries(left: string, right: string, result: number, now: number) {
+    for (const [a, b, sign] of [
+      [left, right, 1],
+      [right, left, -1],
+    ] as const) {
+      const player = this.user(tag(a), now),
+        other = tag(b);
+      if (!player.circle?.includes(other)) continue;
+      const records = (player.series ??= {});
+      const row = (records[other] ??= [0, 0, 0]);
+      row[1 - Math.sign(sign * result)]++;
+    }
+  }
   profile(id: string, now: number, ratings: Record<string, number>) {
     const u = this.user(id, now),
       v = u.v;
     return {
       id,
       style: v.style,
+      honor: v.honor,
       name: v.name,
       display: v.display.map((i) => ({ id: i, t: v.wear[i] })),
       order: v.order,
@@ -201,7 +219,45 @@ export class Soulhouse {
         : undefined;
     const valid =
       target && target.seal === c.seal && target.until > now && c.dare !== id;
-    if (op === "dare") {
+    const orderPoints = (i: number) =>
+      Object.values(all.users).reduce(
+        (sum, r) =>
+          sum + (r.v.order === i && r.v.season === v.season ? r.v.points : 0),
+        0,
+      );
+    if (op === "circle") {
+      check(
+        typeof c.id === "string" &&
+          /^[A-F0-9]{10}$/.test(c.id) &&
+          id !== c.id &&
+          typeof c.add === "boolean",
+        "Choose another collector",
+      );
+      const saved = (u.circle ??= []);
+      if (c.add) {
+        check(
+          all.users[c.id]?.v.published &&
+            saved.length < 30 &&
+            !saved.includes(c.id),
+          "Choose an unsaved public collector · 30 maximum",
+        );
+        saved.push(c.id);
+      } else {
+        u.circle = saved.filter((k) => k !== c.id);
+        if (u.series) delete u.series[c.id];
+      }
+    } else if (op === "orderChest") {
+      check(
+        v.order >= 0 &&
+          v.points >= 5 &&
+          orderPoints(v.order) >= 50 &&
+          u.orderReward !== v.season,
+        "Contribute 5 of 50 Order points this month",
+      );
+      u.orderReward = v.season;
+      v.premium++;
+      log(v, "Order chest · +1 premium pack");
+    } else if (op === "dare") {
       check(
         [0, 2].includes(c.to) && [0, 2].includes(c.tell),
         "Choose left or right",
@@ -257,6 +313,21 @@ export class Soulhouse {
           0,
         ),
       );
+      info.circle = (u.circle || []).map((k) => {
+        const other = all.users[k];
+        return {
+          id: k,
+          name: other?.v.published ? other.v.name : "Private collector",
+          shared: !!(
+            v.published &&
+            other?.v.published &&
+            other.circle?.includes(id)
+          ),
+          record: u.series?.[k] || [0, 0, 0],
+          visible: !!other?.v.published,
+        };
+      });
+      info.orderClaimed = u.orderReward === v.season;
       info.offers = all.offers.slice(-80).reverse();
       info.bids = all.offers.filter((o) => o.from === id);
       if (
@@ -468,6 +539,12 @@ export class Soulhouse {
       } else if (mode === "Challenge") {
         check(validDeck(other));
         d = start(seed, deck, other);
+      } else if (mode === "Spotlight") {
+        check(
+          v.last.some((q) => q.id === 145 + n),
+          "Choose a God from your last pack",
+        );
+        d = spotlight(seed, 145 + n);
       } else if (mode === "Solo duel")
         d = start(seed, deck, deckFor((cards[deck[0]].f + 1 + (seed % 4)) % 5));
       else {
