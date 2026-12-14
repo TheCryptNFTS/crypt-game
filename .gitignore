@@ -1,38 +1,6 @@
-node_modules
-dist
-.env
-.DS_Store
-
-# durable match DB (derivable from action log; never source)
-server/.data/
-
-review_dump/
-review_dump.tar.gz
-*.bak
-
-.env.local
-backend_audit/
-refactor_dump/
-
-.env.local
-backend_audit/
-refactor_dump/
-
-# local scratch / audit artifacts (not source)
-.claude/
-crypt tcg/
-# Anchored to the repo root: the bare `Crypt/` form matched case-insensitively
-# and silently ignored src/components/crypt/, so new files there vanished from
-# git (the gitignore trap). `/Crypt/` only ignores the root Unity-project dir.
-/Crypt/
-CANON_AUDIT_OUTPUT/
-*.bak[0-9]
-*.bakcanon
-*.bakfix
-*.broken_now
-*_AUDIT.txt
-ALL_CAPS_STRINGS.txt
-FULL_REPO_*.txt
-FULL_CANON_AUDIT.sh
-.vercel
-asset-review/
+dist/
+server/
+.assembly-*/
+.env*
+*.sqlite*
+*.log

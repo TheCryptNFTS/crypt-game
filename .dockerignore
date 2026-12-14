@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!arena.cjs
+!backup.cjs
+!preflight.cjs
+!prepare.cjs
+!assets/
+!assets/**
